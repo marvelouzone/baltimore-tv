@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns:tizen="http://tizen.org/ns/widgets" xmlns="http://www.w3.org/ns/widgets"
-        id="http://marvelouz.local/baltimorelive" version="1.0.2" viewmodes="maximized">
+        id="http://marvelouz.local/baltimorelive" version="1.0.3" viewmodes="maximized">
   <tizen:application id="BltTVG0001.BaltimoreLive" package="BltTVG0001" required_version="4.0"/>
   <content src="index.html"/>
   <feature name="http://tizen.org/feature/screen.size.all"/>

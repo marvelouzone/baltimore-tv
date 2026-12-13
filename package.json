@@ -1,9 +1,9 @@
 {
   "name": "baltimore-tv",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Baltimore live TV for TizenBrew with the playlist preloaded",
   "packageType": "app",
-  "appName": "Baltimore Live",
+  "appName": "Baltimore Live HD",
   "appPath": "app/index.html",
   "keys": ["MediaPlayPause","MediaPlay","MediaPause","MediaStop","ColorF0Red","ColorF1Green","ColorF2Yellow","ColorF3Blue","Info","Menu"]
 }
