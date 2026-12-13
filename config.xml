@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://marvin.local/BaltimoreLive" version="1.0.5" viewmodes="maximized">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://marvin.local/BaltimoreLive" version="1.1.0" viewmodes="maximized">
   <tizen:application id="BltTV9x100.BaltimoreLive" package="BltTV9x100" required_version="4.0"/>
   <content src="index.html"/>
   <feature name="http://tizen.org/feature/screen.size.all"/>
   <icon src="icon.png"/>
-  <name>Baltimore Live v5</name>
+  <name>Baltimore Live TV</name>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
   <access origin="*" subdomains="true"/>

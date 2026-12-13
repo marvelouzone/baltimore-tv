@@ -4,18 +4,20 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:;">
-<title>Baltimore Live v5</title>
+<title>Baltimore Live TV</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --card: rgba(255, 255, 255, 0.075);
-  --card-active: rgba(46, 155, 255, 0.22);
-  --card-focus: rgba(46, 155, 255, 0.34);
+  --bg-glass: rgba(7, 11, 19, 0.94);
+  --bg-rail: rgba(4, 7, 13, 0.97);
+  --card: rgba(255, 255, 255, 0.06);
+  --card-active: rgba(52, 152, 255, 0.20);
+  --card-focus: rgba(52, 152, 255, 0.34);
   --accent: #38a3ff;
-  --glow: rgba(56, 163, 255, 0.65);
+  --glow: rgba(56, 163, 255, 0.62);
   --text: #ffffff;
   --muted: #c2cee0;
-  --dim: #8a99b2;
+  --dim: #8493ab;
   --live: #2be385;
   --gold: #ffca45;
   --err: #ff5b62;
@@ -55,18 +57,18 @@ html, body {
 #tv.fit-cover   { object-fit: cover; }
 #tv.fit-fill    { object-fit: fill; }
 
-/* ── Top-Right Clock + Live Pill ────────────────────────────────────── */
+/* ── Top-Right Clock + Status Pill ──────────────────────────────────── */
 #top-bar {
   position: fixed;
-  top: 3vh;
-  right: 3vw;
+  top: 2.6vh;
+  right: 2.4vw;
   display: flex;
   align-items: center;
-  gap: 1.2vw;
-  padding: 1.3vh 1.8vw;
+  gap: 1.1vw;
+  padding: 1.1vh 1.6vw;
   border-radius: 999px;
-  background: rgba(8, 12, 20, 0.86);
-  border: 0.18vh solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 12, 20, 0.88);
+  border: 0.16vh solid rgba(255, 255, 255, 0.16);
   opacity: 0;
   transition: opacity 0.2s ease;
   z-index: 40;
@@ -76,206 +78,319 @@ html, body {
 .live-pill {
   display: flex;
   align-items: center;
-  gap: 0.7vw;
-  font-size: 2.1vh;
+  gap: 0.6vw;
+  font-size: 2.0vh;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--muted);
 }
 .live-dot {
-  width: 1.3vh;
-  height: 1.3vh;
+  width: 1.25vh;
+  height: 1.25vh;
   border-radius: 50%;
   background: var(--dim);
 }
-.live-dot.on {
-  background: var(--live);
-  box-shadow: 0 0 1.2vh var(--live);
-}
-.live-dot.err {
-  background: var(--err);
-  box-shadow: 0 0 1.2vh var(--err);
-}
+.live-dot.on  { background: var(--live); box-shadow: 0 0 1.2vh var(--live); }
+.live-dot.err { background: var(--err);  box-shadow: 0 0 1.2vh var(--err); }
 #clock {
-  font-size: 2.5vh;
+  font-size: 2.3vh;
   font-weight: 800;
   color: #fff;
   font-variant-numeric: tabular-nums;
-  padding-left: 1.2vw;
-  border-left: 0.15vh solid rgba(255, 255, 255, 0.2);
+  padding-left: 1.1vw;
+  border-left: 0.14vh solid rgba(255, 255, 255, 0.2);
 }
 
-/* ── Floating Glass Channel Guide (left 46vw, all 5 channels fit!) ──── */
+/* ── Two-Column Floating Guide Drawer (69vw total) ──────────────────── */
 #guide {
   position: fixed;
   top: 0; left: 0; bottom: 0;
-  width: 46vw;
-  min-width: 44vw;
-  background: linear-gradient(90deg, rgba(6, 9, 16, 0.96) 0%, rgba(10, 15, 25, 0.93) 86%, rgba(10, 15, 25, 0.78) 100%);
-  border-right: 0.18vh solid rgba(255, 255, 255, 0.16);
+  width: 69vw;
   display: flex;
-  flex-direction: column;
-  padding: 3.2vh 2.2vw 2.6vh 2.6vw;
+  flex-direction: row;
+  background: linear-gradient(90deg, rgba(5, 8, 14, 0.97) 0%, rgba(9, 14, 24, 0.94) 90%, rgba(9, 14, 24, 0.82) 100%);
+  border-right: 0.18vh solid rgba(255, 255, 255, 0.16);
   transform: translateX(0);
   opacity: 1;
-  transition: transform 0.22s ease, opacity 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.18s ease;
   z-index: 50;
 }
 #guide.closed {
-  transform: translateX(-50vw);
+  transform: translateX(-74vw);
   opacity: 0;
   pointer-events: none;
 }
 
-.guide-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2.2vh;
+/* Left Rail: Categories */
+#cat-pane {
+  width: 21vw;
   flex-shrink: 0;
+  background: var(--bg-rail);
+  border-right: 0.15vh solid rgba(255, 255, 255, 0.10);
+  display: flex;
+  flex-direction: column;
+  padding: 2.6vh 1.1vw 2.0vh 1.5vw;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 1.1vw;
+  gap: 0.85vw;
+  margin-bottom: 2.0vh;
+  flex-shrink: 0;
 }
 .brand-mark {
-  width: 5.2vh;
-  height: 5.2vh;
-  border-radius: 1.3vh;
+  width: 4.6vh;
+  height: 4.6vh;
+  border-radius: 1.1vh;
   background: linear-gradient(135deg, #38a3ff 0%, #1555c9 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.3vh;
+  font-size: 2.0vh;
   font-weight: 900;
   color: #fff;
-  box-shadow: 0 0.8vh 2.2vh rgba(56, 163, 255, 0.4);
+  flex-shrink: 0;
 }
 .brand-title {
-  font-size: 3.7vh;
+  font-size: 2.7vh;
   font-weight: 900;
-  letter-spacing: -0.02em;
-  color: #fff;
   line-height: 1.05;
+  color: #fff;
 }
 .brand-sub {
-  font-size: 1.9vh;
+  font-size: 1.6vh;
+  font-weight: 600;
   color: var(--muted);
-  margin-top: 0.3vh;
-}
-#source-tag {
-  font-size: 1.85vh;
-  font-weight: 700;
-  color: var(--muted);
-  background: rgba(255, 255, 255, 0.09);
-  padding: 0.7vh 1.1vw;
-  border-radius: 999px;
+  margin-top: 0.2vh;
 }
 
-/* Channel List */
-#ch-list {
+#cat-list {
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 1.35vh;
-  padding: 0.4vh 0.4vw 0.8vh 0.2vw;
+  gap: 0.7vh;
 }
-#ch-list::-webkit-scrollbar { width: 0.4vw; }
-#ch-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 999px; }
+.cat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5vw;
+  padding: 1.25vh 1.0vw;
+  min-height: 6.4vh;
+  border-radius: 1.1vh;
+  background: transparent;
+  border: 0.28vh solid transparent;
+  color: var(--muted);
+  font-size: 2.2vh;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cat-item.selected {
+  background: rgba(56, 163, 255, 0.15);
+  color: #fff;
+  border-color: rgba(56, 163, 255, 0.45);
+}
+.cat-item.focused {
+  background: var(--card-focus);
+  color: #fff;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 0.24vh var(--glow);
+}
+.cat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cat-cnt {
+  font-size: 1.65vh;
+  font-weight: 800;
+  color: var(--dim);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.25vh 0.55vw;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.cat-item.selected .cat-cnt,
+.cat-item.focused .cat-cnt {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+#cat-scroll-hint {
+  margin-top: 1.0vh;
+  font-size: 1.55vh;
+  font-weight: 600;
+  color: var(--dim);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* Right Pane: Channels in Category */
+#ch-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2.6vh 1.8vw 2.0vh 1.6vw;
+}
+.ch-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1.6vh;
+  flex-shrink: 0;
+}
+#ch-cat-title {
+  font-size: 3.3vh;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ch-pos {
+  font-size: 1.95vh;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  margin-left: 1vw;
+}
+
+#ch-list {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1.0vh;
+}
+.ch-empty {
+  padding: 5vh 2vw;
+  font-size: 2.4vh;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.5;
+}
 
 .ch-card {
   display: flex;
   align-items: center;
-  gap: 1.3vw;
-  padding: 1.45vh 1.4vw;
-  min-height: 11.8vh;
-  border-radius: 1.6vh;
+  gap: 1.15vw;
+  padding: 1.05vh 1.15vw;
+  height: 9.7vh;
+  border-radius: 1.35vh;
   background: var(--card);
-  border: 0.36vh solid transparent;
+  border: 0.30vh solid transparent;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
   flex-shrink: 0;
 }
 .ch-card.playing {
   background: var(--card-active);
-  border-color: rgba(56, 163, 255, 0.55);
+  border-color: rgba(56, 163, 255, 0.5);
 }
 .ch-card.focused {
   background: var(--card-focus);
   border-color: #ffffff;
-  box-shadow: 0 0 0 0.32vh var(--glow), 0 1.2vh 2.8vh rgba(0, 0, 0, 0.55);
-  transform: scale(1.015);
+  box-shadow: 0 0 0 0.28vh var(--glow), 0 0.8vh 2.0vh rgba(0, 0, 0, 0.48);
 }
 
-.ch-badge {
-  width: 6.2vw;
-  height: 8.2vh;
-  border-radius: 1.3vh;
+/* Channel Icon / Logo Plate */
+.ch-icon-box {
+  width: 5.8vw;
+  height: 7.2vh;
+  border-radius: 1.1vh;
+  background: rgba(255, 255, 255, 0.13);
+  border: 0.14vh solid rgba(255, 255, 255, 0.18);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   flex-shrink: 0;
-  color: #fff;
-  box-shadow: inset 0 0.12vh 0 rgba(255, 255, 255, 0.28);
+  padding: 0.45vh 0.35vw;
+}
+.ch-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 .ch-badge-num {
-  font-size: 3.4vh;
+  font-size: 2.7vh;
   font-weight: 900;
   line-height: 1.0;
+  color: #fff;
   font-variant-numeric: tabular-nums;
 }
 .ch-badge-net {
-  font-size: 1.55vh;
+  font-size: 1.35vh;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.95;
-  margin-top: 0.35vh;
+  color: rgba(255, 255, 255, 0.92);
+  margin-top: 0.25vh;
 }
-
-.net-abc { background: linear-gradient(145deg, #1d4794 0%, #0e224d 100%); border: 0.16vh solid rgba(255, 206, 84, 0.6); }
-.net-nbc { background: linear-gradient(145deg, #0d7a88 0%, #093e61 100%); border: 0.16vh solid rgba(84, 224, 214, 0.55); }
-.net-cbs { background: linear-gradient(145deg, #1b60d9 0%, #0b2d70 100%); border: 0.16vh solid rgba(114, 178, 255, 0.6); }
-.net-pbs { background: linear-gradient(145deg, #2d46a1 0%, #142154 100%); border: 0.16vh solid rgba(154, 178, 255, 0.55); }
-.net-crt { background: linear-gradient(145deg, #157a5c 0%, #0a3f30 100%); border: 0.16vh solid rgba(82, 229, 176, 0.55); }
-.net-def { background: linear-gradient(145deg, #323c52 0%, #1c2230 100%); border: 0.16vh solid rgba(255, 255, 255, 0.22); }
+.net-abc { background: linear-gradient(145deg, #1d4794, #0e224d); border-color: rgba(255, 206, 84, 0.55); }
+.net-nbc { background: linear-gradient(145deg, #0d7a88, #093e61); border-color: rgba(84, 224, 214, 0.55); }
+.net-cbs { background: linear-gradient(145deg, #1b60d9, #0b2d70); border-color: rgba(114, 178, 255, 0.55); }
+.net-fox { background: linear-gradient(145deg, #8b2f1c, #3d120a); border-color: rgba(255, 166, 92, 0.55); }
+.net-pbs { background: linear-gradient(145deg, #2d46a1, #142154); border-color: rgba(154, 178, 255, 0.55); }
+.net-crt { background: linear-gradient(145deg, #157a5c, #0a3f30); border-color: rgba(82, 229, 176, 0.55); }
+.net-def { background: linear-gradient(145deg, #2d374c, #181e2b); border-color: rgba(255, 255, 255, 0.20); }
 
 .ch-body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45vh;
+  justify-content: center;
+  gap: 0.35vh;
 }
 .ch-top {
   display: flex;
   align-items: center;
-  gap: 0.8vw;
+  gap: 0.65vw;
+}
+.ch-num-pill {
+  font-size: 1.65vh;
+  font-weight: 800;
+  color: #cfe3ff;
+  background: rgba(56, 163, 255, 0.22);
+  border-radius: 0.55vh;
+  padding: 0.2vh 0.48vw;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 .ch-name {
-  font-size: 3.15vh;
+  font-size: 2.55vh;
   font-weight: 800;
-  color: #ffffff;
+  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .ch-live-tag {
-  font-size: 1.55vh;
+  font-size: 1.4vh;
   font-weight: 900;
   color: #052614;
   background: var(--live);
-  border-radius: 0.6vh;
-  padding: 0.25vh 0.6vw;
+  border-radius: 0.5vh;
+  padding: 0.2vh 0.5vw;
   letter-spacing: 0.05em;
   flex-shrink: 0;
 }
+.ch-fav-star {
+  font-size: 2.1vh;
+  color: var(--gold);
+  flex-shrink: 0;
+}
 .ch-show {
-  font-size: 2.15vh;
+  font-size: 1.9vh;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -285,12 +400,11 @@ html, body {
 .ch-time-row {
   display: flex;
   align-items: center;
-  gap: 0.8vw;
-  margin-top: 0.25vh;
+  gap: 0.7vw;
 }
 .ch-prog-track {
   flex: 1;
-  height: 0.65vh;
+  height: 0.55vh;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   overflow: hidden;
@@ -301,147 +415,332 @@ html, body {
   border-radius: 999px;
 }
 .ch-time-txt {
-  font-size: 1.65vh;
+  font-size: 1.5vh;
   font-weight: 600;
   color: var(--dim);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-/* D-pad reachable Action Buttons at bottom of Guide (big & legible!) */
-#actions {
-  display: flex;
-  gap: 1vw;
-  margin-top: 1.8vh;
-  flex-shrink: 0;
-}
-.act-btn {
-  flex: 1;
-  padding: 1.6vh 1.2vw;
-  border-radius: 1.3vh;
-  background: rgba(255, 255, 255, 0.09);
-  border: 0.34vh solid transparent;
-  color: #fff;
-  font-size: 2.2vh;
-  font-weight: 800;
-  text-align: center;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.act-btn.focused {
-  background: var(--card-focus);
-  border-color: #ffffff;
-  box-shadow: 0 0 0 0.28vh var(--glow);
-}
-
 .guide-foot {
-  margin-top: 1.6vh;
-  padding-top: 1.4vh;
-  border-top: 0.15vh solid rgba(255, 255, 255, 0.14);
+  margin-top: 1.2vh;
+  padding-top: 1.1vh;
+  border-top: 0.14vh solid rgba(255, 255, 255, 0.13);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 1.95vh;
+  font-size: 1.75vh;
   font-weight: 600;
   color: var(--muted);
   flex-shrink: 0;
+  gap: 0.8vw;
 }
 .k-badge {
   display: inline-block;
-  padding: 0.25vh 0.65vw;
-  border-radius: 0.6vh;
+  padding: 0.2vh 0.5vw;
+  border-radius: 0.55vh;
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
   font-weight: 800;
-  font-size: 1.8vh;
-  margin-right: 0.45vw;
+  font-size: 1.6vh;
+  margin-right: 0.35vw;
 }
 
-/* ── Bottom Fullscreen OSD Banner (only shown briefly on tune/right) ── */
+/* ── Right Slide-In Details & Actions Drawer (press RIGHT on a channel) */
+#details {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: 31vw;
+  background: rgba(8, 13, 23, 0.97);
+  border-left: 0.2vh solid rgba(255, 255, 255, 0.18);
+  padding: 3.2vh 2.0vw 2.4vh 2.0vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6vh;
+  transform: translateX(34vw);
+  opacity: 0;
+  transition: transform 0.2s ease, opacity 0.18s ease;
+  z-index: 60;
+  pointer-events: none;
+}
+#details.open {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.det-head {
+  display: flex;
+  align-items: center;
+  gap: 1.1vw;
+}
+#det-icon-box {
+  width: 6.4vw;
+  height: 7.8vh;
+}
+.det-title {
+  font-size: 2.7vh;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.15;
+}
+.det-cats {
+  font-size: 1.7vh;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 0.35vh;
+}
+.det-epg-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.14vh solid rgba(255, 255, 255, 0.10);
+  border-radius: 1.4vh;
+  padding: 1.6vh 1.3vw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8vh;
+}
+.det-lbl {
+  font-size: 1.5vh;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+#det-now-title {
+  font-size: 2.35vh;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+#det-now-time {
+  font-size: 1.75vh;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#det-now-desc {
+  font-size: 1.75vh;
+  color: var(--muted);
+  line-height: 1.35;
+  max-height: 9.8vh;
+  overflow: hidden;
+}
+#det-upcoming {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7vh;
+}
+.up-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8vw;
+  font-size: 1.75vh;
+  color: var(--muted);
+}
+.up-t {
+  font-weight: 800;
+  color: #dce7f8;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.up-n {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#det-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1.0vh;
+  margin-top: auto;
+}
+.det-btn {
+  padding: 1.45vh 1.2vw;
+  border-radius: 1.2vh;
+  background: rgba(255, 255, 255, 0.09);
+  border: 0.3vh solid transparent;
+  color: #fff;
+  font-size: 2.1vh;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.det-btn.focused {
+  background: var(--card-focus);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 0.26vh var(--glow);
+}
+
+/* ── On-Screen Search Modal (D-Pad Keyboard + Live Results) ─────────── */
+#search-modal {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(5, 8, 15, 0.96);
+  display: none;
+  flex-direction: row;
+  padding: 4vh 3.5vw;
+  gap: 3vw;
+  z-index: 80;
+}
+#search-modal.open { display: flex; }
+
+.srch-left {
+  width: 44vw;
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
+}
+.srch-title {
+  font-size: 3.4vh;
+  font-weight: 900;
+  color: #fff;
+}
+#srch-box {
+  padding: 1.8vh 1.6vw;
+  border-radius: 1.4vh;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0.24vh solid var(--accent);
+  font-size: 3.2vh;
+  font-weight: 800;
+  color: #fff;
+  min-height: 7.8vh;
+  display: flex;
+  align-items: center;
+}
+#srch-box.empty { color: var(--dim); font-weight: 600; }
+
+#kb-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.0vh;
+}
+.kb-row {
+  display: flex;
+  gap: 0.65vw;
+}
+.kb-key {
+  flex: 1;
+  height: 7.0vh;
+  border-radius: 1.0vh;
+  background: rgba(255, 255, 255, 0.09);
+  border: 0.28vh solid transparent;
+  color: #fff;
+  font-size: 2.4vh;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.kb-key.wide { flex: 2.2; }
+.kb-key.focused {
+  background: var(--card-focus);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 0.26vh var(--glow);
+}
+
+.srch-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4vh;
+}
+#srch-meta {
+  font-size: 2.4vh;
+  font-weight: 800;
+  color: var(--muted);
+}
+#srch-results {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1.0vh;
+}
+
+/* ── Bottom Fullscreen OSD Banner ───────────────────────────────────── */
 #osd {
   position: fixed;
   left: 0; right: 0; bottom: 0;
-  padding: 7vh 4vw 3.8vh 4vw;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(5, 8, 14, 0.88) 38%, rgba(5, 8, 14, 0.96) 100%);
+  padding: 7vh 3.5vw 3.5vh 3.5vw;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(5, 8, 14, 0.88) 36%, rgba(5, 8, 14, 0.97) 100%);
   opacity: 0;
   transform: translateY(2vh);
   transition: opacity 0.22s ease, transform 0.22s ease;
   pointer-events: none;
   z-index: 45;
 }
-#osd.show {
-  opacity: 1;
-  transform: translateY(0);
-}
-.osd-row {
-  display: flex;
-  align-items: center;
-  gap: 2vw;
-}
-#osd-badge {
-  width: 7.4vw;
-  height: 9.6vh;
-}
+#osd.show { opacity: 1; transform: translateY(0); }
+.osd-row { display: flex; align-items: center; gap: 1.8vw; }
+#osd-icon-box { width: 7.4vw; height: 9.2vh; }
 .osd-main { flex: 1; min-width: 0; }
-.osd-top { display: flex; align-items: baseline; gap: 1.4vw; }
+.osd-top { display: flex; align-items: baseline; gap: 1.2vw; }
 #osd-name {
-  font-size: 4.5vh;
+  font-size: 4.2vh;
   font-weight: 900;
   color: #fff;
   letter-spacing: -0.02em;
-}
-#osd-engine {
-  font-size: 2vh;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-#osd-show {
-  font-size: 3.1vh;
-  font-weight: 700;
-  color: #eaf1fc;
-  margin-top: 0.5vh;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.osd-meta {
-  display: flex;
-  align-items: center;
-  gap: 1.8vw;
-  margin-top: 1.1vh;
+#osd-cat {
+  font-size: 1.95vh;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
 }
+#osd-engine {
+  font-size: 1.8vh;
+  font-weight: 700;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-left: auto;
+  white-space: nowrap;
+}
+#osd-show {
+  font-size: 2.9vh;
+  font-weight: 700;
+  color: #eef4ff;
+  margin-top: 0.4vh;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#osd-desc {
+  font-size: 1.95vh;
+  color: var(--muted);
+  margin-top: 0.3vh;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.osd-meta { display: flex; align-items: center; gap: 1.6vw; margin-top: 0.9vh; }
 #osd-prog-wrap {
   width: 24vw;
-  height: 0.85vh;
+  height: 0.8vh;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.18);
   overflow: hidden;
   display: none;
 }
-#osd-prog-fill {
-  height: 100%;
-  background: var(--accent);
-}
-#osd-time {
-  font-size: 2.2vh;
-  font-weight: 600;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
+#osd-prog-fill { height: 100%; background: var(--accent); }
+#osd-time { font-size: 2.0vh; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 #osd-next {
-  font-size: 2.3vh;
+  font-size: 2.1vh;
   font-weight: 600;
   color: #d6e2f5;
   margin-left: auto;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 45vw;
+  max-width: 44vw;
 }
 
-/* ── Loader Overlay ─────────────────────────────────────────────────── */
+/* ── Loader, Toast, Number HUD ──────────────────────────────────────── */
 #loader {
   position: fixed;
   top: 50%; left: 50%;
@@ -449,68 +748,61 @@ html, body {
   display: none;
   flex-direction: column;
   align-items: center;
-  gap: 2vh;
-  padding: 3.2vh 3.4vw;
+  gap: 1.8vh;
+  padding: 3.0vh 3.2vw;
   border-radius: 2vh;
-  background: rgba(8, 12, 20, 0.9);
+  background: rgba(8, 12, 20, 0.92);
   border: 0.18vh solid rgba(255, 255, 255, 0.18);
-  z-index: 60;
+  z-index: 95;
   pointer-events: none;
 }
 #loader.show { display: flex; }
 .spin {
-  width: 5.5vh;
-  height: 5.5vh;
-  border: 0.55vh solid rgba(255, 255, 255, 0.16);
+  width: 5.2vh;
+  height: 5.2vh;
+  border: 0.52vh solid rgba(255, 255, 255, 0.16);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.75s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-#loader-txt {
-  font-size: 2.8vh;
-  font-weight: 700;
-  color: #fff;
-}
+#loader-txt { font-size: 2.5vh; font-weight: 700; color: #fff; }
 
-/* ── Toast & Number HUD ─────────────────────────────────────────────── */
 #toast {
   position: fixed;
-  top: 3.5vh;
+  top: 3.2vh;
   left: 50%;
   transform: translateX(-50%) translateY(-1.5vh);
-  padding: 1.5vh 2.4vw;
+  padding: 1.4vh 2.2vw;
   border-radius: 999px;
-  background: rgba(10, 16, 28, 0.96);
+  background: rgba(10, 16, 28, 0.97);
   border: 0.2vh solid rgba(255, 255, 255, 0.24);
-  font-size: 2.6vh;
+  font-size: 2.4vh;
   font-weight: 700;
   color: #fff;
   opacity: 0;
   transition: opacity 0.2s ease, transform 0.2s ease;
-  z-index: 90;
+  z-index: 100;
   pointer-events: none;
   white-space: nowrap;
 }
-#toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
 #num-hud {
   position: fixed;
   top: 4vh;
   left: 50%;
   transform: translateX(-50%);
-  padding: 1.6vh 3vw;
-  border-radius: 1.6vh;
+  padding: 1.5vh 2.8vw;
+  border-radius: 1.5vh;
   background: rgba(8, 12, 20, 0.95);
-  border: 0.28vh solid var(--accent);
-  font-size: 5.4vh;
+  border: 0.26vh solid var(--accent);
+  font-size: 5.0vh;
   font-weight: 900;
   color: #fff;
   opacity: 0;
   transition: opacity 0.16s ease;
-  z-index: 85;
+  z-index: 98;
   pointer-events: none;
 }
 #num-hud.show { opacity: 1; }
@@ -520,6 +812,7 @@ html, body {
 <div id="stage">
   <video id="tv" class="fit-cover" autoplay playsinline tabindex="-1"></video>
 
+  <!-- Top-Right Live Status + Clock -->
   <div id="top-bar" class="show">
     <div class="live-pill">
       <div class="live-dot" id="live-dot"></div>
@@ -528,45 +821,85 @@ html, body {
     <div id="clock">--:--</div>
   </div>
 
-  <aside id="guide">
-    <div class="guide-head">
+  <!-- Two-Pane Guide Drawer -->
+  <div id="guide">
+    <aside id="cat-pane">
       <div class="brand">
         <div class="brand-mark">TV</div>
         <div>
-          <div class="brand-title">Baltimore Live</div>
-          <div class="brand-sub">Local HD Broadcasts</div>
+          <div class="brand-title">Live TV</div>
+          <div class="brand-sub" id="brand-sub">Loading…</div>
         </div>
       </div>
-      <div id="source-tag">v1.0.5</div>
+      <div id="cat-list"></div>
+      <div id="cat-scroll-hint"></div>
+    </aside>
+
+    <section id="ch-pane">
+      <div class="ch-head">
+        <div id="ch-cat-title">Baltimore</div>
+        <div id="ch-pos"></div>
+      </div>
+      <div id="ch-list"></div>
+      <div class="guide-foot" id="guide-foot"></div>
+    </section>
+  </div>
+
+  <!-- Right Slide-In Details & Actions Panel -->
+  <aside id="details">
+    <div class="det-head">
+      <div class="ch-icon-box" id="det-icon-box"></div>
+      <div style="min-width:0;flex:1;">
+        <div class="det-title" id="det-title">Channel</div>
+        <div class="det-cats" id="det-cats"></div>
+      </div>
     </div>
-
-    <div id="ch-list"></div>
-
-    <div id="actions">
-      <div class="act-btn" id="act-fit">Screen: Fill</div>
-      <div class="act-btn" id="act-refresh">Refresh Guide</div>
+    <div class="det-epg-box">
+      <div class="det-lbl">On Now</div>
+      <div id="det-now-title">Live Broadcast</div>
+      <div id="det-now-time"></div>
+      <div id="det-now-desc"></div>
     </div>
-
-    <div class="guide-foot">
-      <span><span class="k-badge">▲▼</span>Select</span>
-      <span><span class="k-badge">OK</span>Watch</span>
-      <span><span class="k-badge">CH±</span>Zap</span>
-      <span><span class="k-badge">BACK</span>Hide</span>
+    <div id="det-upcoming"></div>
+    <div id="det-actions">
+      <div class="det-btn" id="det-btn-0">▶ Watch Channel</div>
+      <div class="det-btn" id="det-btn-1">★ Add to Favorites</div>
+      <div class="det-btn" id="det-btn-2">Screen: Fill</div>
+      <div class="det-btn" id="det-btn-3">↻ Refresh Channels &amp; EPG</div>
     </div>
   </aside>
 
+  <!-- On-Screen TV Search Modal -->
+  <div id="search-modal">
+    <div class="srch-left">
+      <div class="srch-title">Search Channels &amp; Shows</div>
+      <div id="srch-box" class="empty">Type a channel, category, or show…</div>
+      <div id="kb-grid"></div>
+      <div style="font-size:1.85vh;color:var(--muted);margin-top:auto;">
+        <span class="k-badge">▲▼◀▶</span>Move &nbsp;
+        <span class="k-badge">OK</span>Type &nbsp;
+        <span class="k-badge">▶</span>Jump to Results &nbsp;
+        <span class="k-badge">BACK</span>Close
+      </div>
+    </div>
+    <div class="srch-right">
+      <div id="srch-meta">0 matches</div>
+      <div id="srch-results"></div>
+    </div>
+  </div>
+
+  <!-- Fullscreen OSD Banner -->
   <div id="osd">
     <div class="osd-row">
-      <div class="ch-badge net-def" id="osd-badge">
-        <div class="ch-badge-num" id="osd-num">--</div>
-        <div class="ch-badge-net" id="osd-net">TV</div>
-      </div>
+      <div class="ch-icon-box" id="osd-icon-box"></div>
       <div class="osd-main">
         <div class="osd-top">
-          <div id="osd-name">Baltimore Live</div>
+          <div id="osd-name">Live TV</div>
+          <div id="osd-cat"></div>
           <div id="osd-engine"></div>
         </div>
         <div id="osd-show"></div>
+        <div id="osd-desc"></div>
         <div class="osd-meta">
           <div id="osd-prog-wrap"><div id="osd-prog-fill" style="width:0%"></div></div>
           <div id="osd-time"></div>
@@ -578,9 +911,8 @@ html, body {
 
   <div id="loader">
     <div class="spin"></div>
-    <div id="loader-txt">Tuning…</div>
+    <div id="loader-txt">Loading…</div>
   </div>
-
   <div id="num-hud"></div>
   <div id="toast"></div>
 </div>
@@ -589,59 +921,42 @@ html, body {
 <script>
 'use strict';
 
-var APP_VERSION = 'v1.0.5';
+var APP_VERSION = 'v1.1.0';
 var SERVER_BASE = 'http://10.1.10.162:8080';
-var DEFAULT_M3U_URL = SERVER_BASE + '/baltimore.m3u';
-var DEFAULT_EPG_URL = SERVER_BASE + '/epg.json';
+var CATALOG_URL = SERVER_BASE + '/catalog.json';
+var EPG_URL     = SERVER_BASE + '/epg.json';
+var EPG_CH_URL  = SERVER_BASE + '/epg/channel?id=';
 
-var FALLBACK_CHANNELS = [
-  {
-    id: 'WMAR-DT.us_locals1',
-    tvgId: 'WMAR-DT.us_locals1',
-    chno: '2',
-    group: 'Baltimore',
-    name: 'ABC 2 WMAR',
-    url: 'https://content.uplynk.com/channel/cf4dfec179064664ae326fa10ff4a43f.m3u8'
-  },
-  {
-    id: 'WBAL-DT.us_locals1',
-    tvgId: 'WBAL-DT.us_locals1',
-    chno: '11',
-    group: 'Baltimore',
-    name: 'NBC 11 WBAL',
-    url: 'https://content.uplynk.com/channel/f9fd500c186f416fa4a5edeec26b52ae.m3u8'
-  },
-  {
-    id: 'WJZ-DT.us_locals1',
-    tvgId: 'WJZ-DT.us_locals1',
-    chno: '13',
-    group: 'Baltimore',
-    name: 'CBS 13 WJZ',
-    url: 'https://lineup.cbsivideo.com/playout/8877a7d5-b094-4ac8-bc72-75a5fed68e5b/index.m3u8'
-  },
-  {
-    id: 'WMPB-DT.us_locals1',
-    tvgId: 'WMPB-DT.us_locals1',
-    chno: '67',
-    group: 'Baltimore',
-    name: 'PBS 67 MPT',
-    url: 'https://2-fss-2.streamhoster.com/pl_138/amlst:201814-1291584/playlist.m3u8'
-  },
-  {
-    id: 'Create.us@WMPT',
-    tvgId: 'Create.us@WMPT',
-    chno: '67.2',
-    group: 'Baltimore',
-    name: 'MPT Create',
-    url: 'https://2-fss-1.streamhoster.com/pl_122/amlst:201814-2122456/playlist.m3u8'
-  }
-];
+var FALLBACK_CATALOG = {
+  categories: [{ name: 'Baltimore', count: 6 }],
+  channels: [
+    { id: 'WMAR-DT.us_locals1', name: 'ABC 2 WMAR', chno: '2', logo: 'http://dtil.tmsimg.com/assets/s28708_ll_h15_ac.png?w=360&h=270', epgId: 'WMAR-DT.us_locals1', groups: ['Baltimore'], url: 'https://amg01438-amg01438c22-vizio-us-10908.playouts.now.amagi.tv/playlist1080p.m3u8' },
+    { id: 'WBFF-DT.us_locals1', name: 'FOX 45 WBFF', chno: '45', logo: 'http://dtil.tmsimg.com/assets/s28719_ll_h15_ac.png?w=360&h=270', epgId: 'WBFF-DT.us_locals1', groups: ['Baltimore'], url: 'https://amg16170-amg16170c4-amgplt0095.playout.now3.amagi.tv/1080p-cc/index.m3u8' },
+    { id: 'WJZ-DT.us_locals1',  name: 'CBS 13 WJZ News', chno: '13', logo: 'http://dtil.tmsimg.com/assets/s28711_ll_h15_ab.png?w=360&h=270', epgId: 'WJZ-DT.us_locals1', groups: ['Baltimore'], url: 'https://lineup.cbsivideo.com/playout/8877a7d5-b094-4ac8-bc72-75a5fed68e5b/index.m3u8' },
+    { id: 'WMPB-DT.us_locals1', name: 'PBS 67 MPT', chno: '67', logo: 'http://dtil.tmsimg.com/assets/s32356_ll_h15_ac.png?w=360&h=270', epgId: 'WMPB-DT.us_locals1', groups: ['Baltimore'], url: 'https://2-fss-2.streamhoster.com/pl_138/amlst:201814-1291584/playlist.m3u8' },
+    { id: 'Create.us@WMPT',     name: 'MPT Create', chno: '22.2', logo: 'https://static.wikia.nocookie.net/logopedia/images/4/43/Create_TV_2006.svg/revision/latest/smart/width/386/height/259?cb=20240205233457', epgId: 'Create.us@WMPT', groups: ['Baltimore'], url: 'https://2-fss-1.streamhoster.com/pl_122/amlst:201814-2122456/playlist.m3u8' },
+    { id: 'charmtv',            name: 'CharmTV Baltimore', chno: '75', logo: '', epgId: '', groups: ['Baltimore'], url: 'https://cdn-cloudfront.us-east-1.prod.ingest.aws-infra.dacast.com/live/0982c052-c57e-d92a-9aba-3ba00211c9b4/master.m3u8' }
+  ]
+};
 
 var FIT_MODES = [
   { id: 'cover',   label: 'Screen: Fill' },
   { id: 'fill',    label: 'Screen: Stretch' },
   { id: 'contain', label: 'Screen: Original' }
 ];
+
+var KB_ROWS = [
+  ['A','B','C','D','E','F','G'],
+  ['H','I','J','K','L','M','N'],
+  ['O','P','Q','R','S','T','U'],
+  ['V','W','X','Y','Z','0','1'],
+  ['2','3','4','5','6','7','8'],
+  ['9','SPACE','BKSP','CLEAR','RESULTS']
+];
+
+var CAT_WINDOW = 10;
+var CH_WINDOW  = 7;
+var SRCH_WINDOW = 7;
 
 function $(id) { return document.getElementById(id); }
 
@@ -664,17 +979,47 @@ function fmtTime(epochSec) {
   return h + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
 }
 
-function netMeta(ch) {
+function badgeMeta(ch) {
   var name = (ch.name || '').toUpperCase();
   var num = ch.chno || '';
-  if (name.indexOf('ABC') !== -1 || name.indexOf('WMAR') !== -1) return { cls: 'net-abc', tag: 'ABC', num: num || '2' };
-  if (name.indexOf('NBC') !== -1 || name.indexOf('WBAL') !== -1) return { cls: 'net-nbc', tag: 'NBC', num: num || '11' };
-  if (name.indexOf('CBS') !== -1 || name.indexOf('WJZ') !== -1) return { cls: 'net-cbs', tag: 'CBS', num: num || '13' };
-  if (name.indexOf('CREATE') !== -1) return { cls: 'net-crt', tag: 'CREATE', num: num || '67.2' };
-  if (name.indexOf('PBS') !== -1 || name.indexOf('MPT') !== -1 || name.indexOf('WMPB') !== -1) return { cls: 'net-pbs', tag: 'PBS', num: num || '67' };
-  if (name.indexOf('FOX') !== -1 || name.indexOf('WBFF') !== -1) return { cls: 'net-abc', tag: 'FOX', num: num || '45' };
-  if (name.indexOf('CW') !== -1 || name.indexOf('WNUV') !== -1) return { cls: 'net-crt', tag: 'CW', num: num || '54' };
-  return { cls: 'net-def', tag: 'LIVE', num: num || 'TV' };
+  if (name.indexOf('ABC') !== -1 || name.indexOf('WMAR') !== -1) return { cls: 'net-abc', tag: 'ABC', num: num || 'ABC' };
+  if (name.indexOf('NBC') !== -1 || name.indexOf('WBAL') !== -1) return { cls: 'net-nbc', tag: 'NBC', num: num || 'NBC' };
+  if (name.indexOf('CBS') !== -1 || name.indexOf('WJZ') !== -1) return { cls: 'net-cbs', tag: 'CBS', num: num || 'CBS' };
+  if (name.indexOf('FOX') !== -1 || name.indexOf('WBFF') !== -1) return { cls: 'net-fox', tag: 'FOX', num: num || 'FOX' };
+  if (name.indexOf('CREATE') !== -1) return { cls: 'net-crt', tag: 'CRT', num: num || '22.2' };
+  if (name.indexOf('PBS') !== -1 || name.indexOf('MPT') !== -1 || name.indexOf('WMPB') !== -1) return { cls: 'net-pbs', tag: 'PBS', num: num || 'PBS' };
+  var clean = (ch.name || 'TV').replace(/[^A-Za-z0-9 ]/g, '').trim();
+  var words = clean.split(/\s+/);
+  var mono = words.length >= 2 ? (words[0].charAt(0) + words[1].charAt(0)).toUpperCase() : clean.slice(0, 3).toUpperCase();
+  return { cls: 'net-def', tag: (ch.groups && ch.groups[0] ? ch.groups[0].slice(0, 5) : 'TV'), num: num || mono || 'TV' };
+}
+
+var failedLogos = {};
+function renderIconHtml(ch) {
+  var bm = badgeMeta(ch);
+  var fallback = '<div class="ch-badge-num">' + escHtml(bm.num) + '</div><div class="ch-badge-net">' + escHtml(bm.tag) + '</div>';
+  if (ch.logo && !failedLogos[ch.logo]) {
+    return '<img class="ch-icon-img" src="' + escHtml(ch.logo) + '" alt="" data-fb-cls="' + bm.cls + '" data-fb-num="' + escHtml(bm.num) + '" data-fb-tag="' + escHtml(bm.tag) + '"/>';
+  }
+  return fallback;
+}
+
+function attachImgFallbacks(rootEl) {
+  var imgs = rootEl.querySelectorAll('img.ch-icon-img');
+  for (var i = 0; i < imgs.length; i++) {
+    (function(img) {
+      img.onerror = function() {
+        var src = img.getAttribute('src');
+        if (src) failedLogos[src] = true;
+        var box = img.parentNode;
+        if (box) {
+          box.className = 'ch-icon-box ' + (img.getAttribute('data-fb-cls') || 'net-def');
+          box.innerHTML = '<div class="ch-badge-num">' + escHtml(img.getAttribute('data-fb-num') || 'TV') + '</div>' +
+            '<div class="ch-badge-net">' + escHtml(img.getAttribute('data-fb-tag') || '') + '</div>';
+        }
+      };
+    })(imgs[i]);
+  }
 }
 
 var pingCount = 0;
@@ -696,6 +1041,23 @@ var Store = {
   },
   set: function(k, v) {
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  },
+  getFavs: function() { return this.get('btv_favs_v11', []); },
+  isFav: function(id) { return this.getFavs().indexOf(id) >= 0; },
+  toggleFav: function(id) {
+    var f = this.getFavs();
+    var idx = f.indexOf(id);
+    if (idx >= 0) { f.splice(idx, 1); this.set('btv_favs_v11', f); return false; }
+    f.unshift(id);
+    this.set('btv_favs_v11', f);
+    return true;
+  },
+  getRecent: function() { return this.get('btv_recent_v11', []); },
+  pushRecent: function(id) {
+    var r = this.getRecent().filter(function(x) { return x !== id; });
+    r.unshift(id);
+    if (r.length > 25) r = r.slice(0, 25);
+    this.set('btv_recent_v11', r);
   }
 };
 
@@ -703,7 +1065,7 @@ function fetchText(url, timeoutMs) {
   return new Promise(function(resolve, reject) {
     var xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
-    xhr.timeout = timeoutMs || 4500;
+    xhr.timeout = timeoutMs || 6000;
     xhr.onload = function() {
       if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
       else reject(new Error('HTTP ' + xhr.status));
@@ -714,41 +1076,7 @@ function fetchText(url, timeoutMs) {
   });
 }
 
-var M3U = {
-  parse: function(txt) {
-    var lines = String(txt || '').replace(/\r/g, '').split('\n');
-    var list = [];
-    var cur = null;
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (!line) continue;
-      if (line.indexOf('#EXTINF:') === 0) {
-        cur = this._parseExtInf(line);
-      } else if (line.charAt(0) !== '#' && cur) {
-        cur.url = line;
-        if (!cur.id) cur.id = cur.tvgId || cur.url;
-        list.push(cur);
-        cur = null;
-      }
-    }
-    return list;
-  },
-  _parseExtInf: function(line) {
-    var ch = { id: '', tvgId: '', chno: '', group: 'Baltimore', name: '', url: '' };
-    var comma = line.lastIndexOf(',');
-    var meta = comma >= 0 ? line.slice(0, comma) : line;
-    ch.name = comma >= 0 ? line.slice(comma + 1).trim() : 'Channel';
-    var mId = meta.match(/tvg-id="([^"]*)"/i);
-    var mNo = meta.match(/tvg-chno="([^"]*)"/i);
-    var mGr = meta.match(/group-title="([^"]*)"/i);
-    if (mId && mId[1].trim()) { ch.tvgId = mId[1].trim(); ch.id = ch.tvgId; }
-    if (mNo && mNo[1].trim()) ch.chno = mNo[1].trim();
-    if (mGr && mGr[1].trim()) ch.group = mGr[1].trim();
-    return ch;
-  }
-};
-
-/* ── Dual-Engine Player (Tizen Native HLS primary + hls.js fallback) ── */
+/* ── Dual-Engine Player + 12s Watchdog ──────────────────────────────── */
 var Player = {
   el: null,
   hls: null,
@@ -756,6 +1084,7 @@ var Player = {
   currentUrl: '',
   triedFallback: false,
   retryTimer: null,
+  watchdogTimer: null,
   cb: {},
 
   isTizen: function() {
@@ -770,6 +1099,7 @@ var Player = {
     this.cb = callbacks || {};
 
     var markPlaying = function() {
+      clearTimeout(self.watchdogTimer);
       if (self.currentUrl && self.cb.onPlaying) self.cb.onPlaying(self.mode);
     };
     videoEl.addEventListener('playing', markPlaying);
@@ -785,9 +1115,16 @@ var Player = {
   },
 
   load: function(url) {
+    var self = this;
     this._cleanup();
     this.currentUrl = url;
     this.triedFallback = false;
+
+    this.watchdogTimer = setTimeout(function() {
+      if (self.currentUrl === url) {
+        self._handleFailure('Timed out');
+      }
+    }, 12000);
 
     if (this.isTizen()) {
       this._startNative(url);
@@ -858,9 +1195,13 @@ var Player = {
     var self = this;
     var url = this.currentUrl;
     if (!url) return;
+    clearTimeout(this.watchdogTimer);
 
     if (!this.triedFallback) {
       this.triedFallback = true;
+      this.watchdogTimer = setTimeout(function() {
+        if (self.currentUrl === url && self.cb.onError) self.cb.onError('Stream timed out');
+      }, 10000);
       if (this.mode === 'native' && typeof Hls !== 'undefined' && Hls.isSupported()) {
         this._cleanupMediaOnly();
         if (this.cb.onStatus) this.cb.onStatus('Switching to HLS.js…');
@@ -876,10 +1217,6 @@ var Player = {
     }
 
     if (this.cb.onError) this.cb.onError(reason);
-    clearTimeout(this.retryTimer);
-    this.retryTimer = setTimeout(function() {
-      if (self.currentUrl === url) self.load(url);
-    }, 4500);
   },
 
   togglePause: function() {
@@ -905,6 +1242,7 @@ var Player = {
 
   _cleanup: function() {
     clearTimeout(this.retryTimer);
+    clearTimeout(this.watchdogTimer);
     this.currentUrl = '';
     this._cleanupMediaOnly();
   }
@@ -912,16 +1250,31 @@ var Player = {
 
 /* ── Application Controller ─────────────────────────────────────────── */
 var App = {
-  channels: [],
-  epg: {},
-  /* focusArea: 'channels' (0..channels.length-1) or 'actions' (0=fit, 1=refresh) */
-  focusArea: 'channels',
-  focusIdx: 0,
-  actionIdx: 0,
-  fitIdx: 0,
+  allChannels: [],
+  byId: {},
+  rawCategories: [],
+  catEntries: [],     // [{ key, label, count, kind }]
+  epg: {},            // { epgId: { now, next } }
+
+  // UI Mode: 'guide' | 'details' | 'search' | 'fullscreen'
+  mode: 'guide',
+  guideCol: 'channels', // 'cats' | 'channels'
+  catIdx: 1,            // 0=Search, 1=Baltimore
+  chIdx: 0,
+  detIdx: 0,
+  detChannel: null,
+  detSchedule: null,
+
+  // Search state
+  srchQuery: '',
+  srchArea: 'kb',     // 'kb' | 'results'
+  kbRow: 0,
+  kbCol: 0,
+  srchResults: [],
+  srchResIdx: 0,
+
   active: null,
-  guideOpen: true,
-  sourceLabel: APP_VERSION,
+  fitIdx: 0,
   numBuf: '',
   numTimer: null,
   osdTimer: null,
@@ -940,22 +1293,22 @@ var App = {
       '&dpr=' + (window.devicePixelRatio || 1));
 
     Player.init($('tv'), {
-      onPlaying: function(mode) {
+      onPlaying: function(m) {
         self._hideLoader();
         self._setStatus('LIVE', 'on');
-        $('osd-engine').textContent = mode === 'native' ? 'HD · Native' : 'HD · HLS';
+        $('osd-engine').textContent = m === 'native' ? 'Native HLS' : 'HLS.js';
       },
       onBuffering: function() { self._setStatus('Buffering', 'off'); },
       onStatus: function(msg) { self._showLoader(msg); },
       onMutedAutoplay: function() { self.toast('Press OK to unmute'); },
       onError: function(reason) {
         self._hideLoader();
-        self._setStatus('Reconnecting', 'err');
-        self.toast('Stream issue (' + reason + ') — retrying…');
+        self._setStatus('Unavailable', 'err');
+        self.toast('Stream unavailable (' + reason + ') — pick another channel');
       }
     });
 
-    this.refreshAll(true);
+    this.loadCatalog(true);
     setInterval(function() { self.fetchEpg(); }, 60000);
   },
 
@@ -982,17 +1335,14 @@ var App = {
 
   _loadFitMode: function() {
     var saved = Store.get('btv_fit_idx', 0);
-    if (typeof saved === 'number' && saved >= 0 && saved < FIT_MODES.length) {
-      this.fitIdx = saved;
-    }
+    if (typeof saved === 'number' && saved >= 0 && saved < FIT_MODES.length) this.fitIdx = saved;
     this._applyFitMode(false);
   },
 
   _applyFitMode: function(notify) {
     var m = FIT_MODES[this.fitIdx] || FIT_MODES[0];
-    var v = $('tv');
-    v.className = 'fit-' + m.id;
-    $('act-fit').textContent = m.label;
+    $('tv').className = 'fit-' + m.id;
+    $('det-btn-2').textContent = m.label;
     Store.set('btv_fit_idx', this.fitIdx);
     if (notify) this.toast(m.label);
   },
@@ -1005,12 +1355,14 @@ var App = {
   _bindEvents: function() {
     var self = this;
     window.addEventListener('keydown', function(e) { self._onKey(e); }, true);
-
-    $('act-fit').addEventListener('click', function() { self._cycleFitMode(); });
-    $('act-refresh').addEventListener('click', function() {
-      self.toast('Refreshing channels & guide…');
-      self.refreshAll(false);
-    });
+    for (var i = 0; i < 4; i++) {
+      (function(idx) {
+        $('det-btn-' + idx).addEventListener('click', function() {
+          self.detIdx = idx;
+          self._execDetailAction();
+        });
+      })(i);
+    }
   },
 
   _startClock: function() {
@@ -1027,20 +1379,29 @@ var App = {
     setInterval(tick, 10000);
   },
 
-  refreshAll: function(autoTune) {
+  loadCatalog: function(autoTune) {
     var self = this;
-    this._showLoader('Loading Baltimore channels…');
+    this._showLoader('Loading channels & guide…');
 
-    fetchText(DEFAULT_M3U_URL, 4500)
+    fetchText(CATALOG_URL, 7000)
       .then(function(txt) {
-        var parsed = M3U.parse(txt);
-        if (!parsed.length) throw new Error('Empty');
-        self.sourceLabel = 'LAN · ' + APP_VERSION;
-        self._applyChannels(parsed, autoTune);
+        var data = JSON.parse(txt);
+        if (!data || !data.channels || !data.channels.length) throw new Error('Empty catalog');
+        // Cache catalog locally on the TV so it still works even if the Mac sleeps!
+        try { localStorage.setItem('btv_catalog_v11', txt); } catch (e) {}
+        self._applyCatalog(data, autoTune, 'Live');
       })
       .catch(function() {
-        self.sourceLabel = 'Built-in · ' + APP_VERSION;
-        self._applyChannels(FALLBACK_CHANNELS.slice(), autoTune);
+        var cached = null;
+        try {
+          var raw = localStorage.getItem('btv_catalog_v11');
+          if (raw) cached = JSON.parse(raw);
+        } catch (e) {}
+        if (cached && cached.channels && cached.channels.length) {
+          self._applyCatalog(cached, autoTune, 'Saved');
+        } else {
+          self._applyCatalog(FALLBACK_CATALOG, autoTune, 'Built-in');
+        }
       });
 
     this.fetchEpg();
@@ -1048,63 +1409,155 @@ var App = {
 
   fetchEpg: function() {
     var self = this;
-    fetchText(DEFAULT_EPG_URL, 4500)
+    fetchText(EPG_URL, 7000)
       .then(function(txt) {
         var data = JSON.parse(txt);
         if (data && data.channels) {
           self.epg = data.channels;
-          self._renderGuide();
-          self._updateOsdContent();
+          if (self.mode === 'guide') self._renderChannels();
+          if (self.mode === 'search') self._renderSearchResults();
+          if (self.mode === 'details') self._renderDetails();
+          self._updateOsd();
         }
       })
       .catch(function() {});
   },
 
-  _applyChannels: function(list, autoTune) {
-    this.channels = list;
+  _applyCatalog: function(data, autoTune, srcLabel) {
+    this.allChannels = data.channels || [];
+    this.rawCategories = data.categories || [];
+    this.byId = {};
+    for (var i = 0; i < this.allChannels.length; i++) {
+      this.byId[this.allChannels[i].id] = this.allChannels[i];
+    }
+    $('brand-sub').textContent = this.allChannels.length + ' ch · ' + srcLabel;
+    this._rebuildCatEntries();
+
+    // Default to Baltimore category if present
+    var bIdx = -1;
+    for (var j = 0; j < this.catEntries.length; j++) {
+      if (this.catEntries[j].key === 'Baltimore') { bIdx = j; break; }
+    }
+    if (autoTune) {
+      this.catIdx = bIdx >= 0 ? bIdx : 1;
+      this.guideCol = 'channels';
+      this.chIdx = 0;
+    } else if (this.catIdx >= this.catEntries.length) {
+      this.catIdx = bIdx >= 0 ? bIdx : 1;
+    }
+
     this._renderGuide();
     this._hideLoader();
 
-    if (autoTune && list.length) {
+    if (autoTune && this.allChannels.length) {
       var lastId = Store.get('btv_last_id', '');
-      var pickIdx = 0;
-      if (lastId) {
-        for (var i = 0; i < list.length; i++) {
-          if (list[i].id === lastId) { pickIdx = i; break; }
-        }
+      var startCh = (lastId && this.byId[lastId]) ? this.byId[lastId] : null;
+      if (!startCh) {
+        var curList = this._currentCatChannels();
+        startCh = curList.length ? curList[0] : this.allChannels[0];
       }
-      this.focusArea = 'channels';
-      this.focusIdx = pickIdx;
-      this.tune(list[pickIdx], false);
+      // Highlight startCh if it's in the current category
+      var list = this._currentCatChannels();
+      for (var k = 0; k < list.length; k++) {
+        if (list[k].id === startCh.id) { this.chIdx = k; break; }
+      }
+      this.tune(startCh, false);
     }
   },
 
-  _epgFor: function(ch) {
-    if (!ch) return null;
-    if (ch.tvgId && this.epg[ch.tvgId]) return this.epg[ch.tvgId];
-    if (ch.id && this.epg[ch.id]) return this.epg[ch.id];
-    return null;
+  _rebuildCatEntries: function() {
+    var favs = Store.getFavs();
+    var favCnt = 0;
+    for (var i = 0; i < favs.length; i++) { if (this.byId[favs[i]]) favCnt++; }
+    var rec = Store.getRecent();
+    var recCnt = 0;
+    for (var j = 0; j < rec.length; j++) { if (this.byId[rec[j]]) recCnt++; }
+
+    var entries = [
+      { key: '__SEARCH__', label: '🔍 Search', count: null, kind: 'search' }
+    ];
+
+    // Put Baltimore and Español right at the top (English locals + Spanish priority!)
+    var pinned = ['Baltimore', 'Español'];
+    var pinnedAdded = {};
+    for (var p = 0; p < pinned.length; p++) {
+      for (var b = 0; b < this.rawCategories.length; b++) {
+        if (this.rawCategories[b].name === pinned[p]) {
+          entries.push({ key: pinned[p], label: pinned[p], count: this.rawCategories[b].count, kind: 'cat' });
+          pinnedAdded[pinned[p]] = true;
+          break;
+        }
+      }
+    }
+
+    entries.push({ key: '__FAVS__',   label: '★ Favorites', count: favCnt, kind: 'favs' });
+    entries.push({ key: '__RECENT__', label: '⏱ Recent',    count: recCnt, kind: 'recent' });
+    entries.push({ key: '__ALL__',    label: 'All Channels', count: this.allChannels.length, kind: 'all' });
+
+    for (var c = 0; c < this.rawCategories.length; c++) {
+      var rc = this.rawCategories[c];
+      if (pinnedAdded[rc.name]) continue;
+      entries.push({ key: rc.name, label: rc.name, count: rc.count, kind: 'cat' });
+    }
+    this.catEntries = entries;
   },
 
-  tune: function(ch, hideGuideAfter) {
+  _currentCatChannels: function() {
+    var entry = this.catEntries[this.catIdx];
+    if (!entry) return this.allChannels;
+    if (entry.kind === 'all' || entry.kind === 'search') return this.allChannels;
+    if (entry.kind === 'favs') {
+      var favs = Store.getFavs();
+      var outF = [];
+      for (var i = 0; i < favs.length; i++) {
+        if (this.byId[favs[i]]) outF.push(this.byId[favs[i]]);
+      }
+      return outF;
+    }
+    if (entry.kind === 'recent') {
+      var rec = Store.getRecent();
+      var outR = [];
+      for (var j = 0; j < rec.length; j++) {
+        if (this.byId[rec[j]]) outR.push(this.byId[rec[j]]);
+      }
+      return outR;
+    }
+    var target = entry.key;
+    var out = [];
+    for (var k = 0; k < this.allChannels.length; k++) {
+      var g = this.allChannels[k].groups;
+      if (g && g.indexOf(target) >= 0) out.push(this.allChannels[k]);
+    }
+    return out;
+  },
+
+  _epgFor: function(ch) {
+    if (!ch || !ch.epgId) return null;
+    return this.epg[ch.epgId] || null;
+  },
+
+  tune: function(ch, goFullscreen) {
     if (!ch || !ch.url) return;
     this.active = ch;
     Store.set('btv_last_id', ch.id);
+    Store.pushRecent(ch.id);
+    this._rebuildCatEntries();
     this._showLoader('Tuning ' + ch.name + '…');
     this._setStatus('Tuning', 'off');
     Player.load(ch.url);
-    this._updateOsdContent();
-    this._renderGuide();
-    if (hideGuideAfter) {
-      this._setGuideOpen(false);
+    this._updateOsd();
+    if (goFullscreen) {
+      this._setMode('fullscreen');
       this._showOsd(5500);
     } else {
-      this._showOsd(4500);
+      this._renderGuide();
+      this._showOsd(4000);
     }
   },
 
   zap: function(delta) {
-    var list = this.channels;
+    var list = this._currentCatChannels();
+    if (!list.length) list = this.allChannels;
     if (!list.length) return;
     var idx = 0;
     if (this.active) {
@@ -1113,85 +1566,176 @@ var App = {
       }
     }
     var nextIdx = (idx + delta + list.length) % list.length;
-    this.focusArea = 'channels';
-    this.focusIdx = nextIdx;
-    this.tune(list[nextIdx], !this.guideOpen);
+    this.chIdx = nextIdx;
+    this.tune(list[nextIdx], this.mode === 'fullscreen');
   },
 
   jumpByNumber: function(numStr) {
-    var list = this.channels;
-    if (!list.length) return;
-    for (var i = 0; i < list.length; i++) {
-      var chno = String(list[i].chno || '').split('.')[0];
-      if (chno === String(numStr)) {
-        this.focusArea = 'channels';
-        this.focusIdx = i;
-        this.tune(list[i], true);
+    for (var i = 0; i < this.allChannels.length; i++) {
+      var chno = String(this.allChannels[i].chno || '').split('.')[0];
+      if (chno && chno === String(numStr)) {
+        this.tune(this.allChannels[i], true);
         return;
       }
     }
+    var list = this._currentCatChannels();
     var n = parseInt(numStr, 10);
     if (n >= 1 && n <= list.length) {
-      this.focusArea = 'channels';
-      this.focusIdx = n - 1;
+      this.chIdx = n - 1;
       this.tune(list[n - 1], true);
     } else {
-      this.toast('Channel ' + numStr + ' not in list');
+      this.toast('Channel ' + numStr + ' not found');
     }
   },
 
-  _setGuideOpen: function(open) {
-    this.guideOpen = open;
-    $('guide').classList.toggle('closed', !open);
-    $('top-bar').classList.toggle('show', open || $('osd').classList.contains('show'));
-    if (open) {
-      this.focusArea = 'channels';
-      if (this.active) {
-        for (var i = 0; i < this.channels.length; i++) {
-          if (this.channels[i].id === this.active.id) { this.focusIdx = i; break; }
-        }
-      }
+  _setMode: function(newMode) {
+    this.mode = newMode;
+    $('guide').classList.toggle('closed', newMode === 'fullscreen' || newMode === 'search');
+    $('details').classList.toggle('open', newMode === 'details');
+    $('search-modal').classList.toggle('open', newMode === 'search');
+    $('top-bar').classList.toggle('show', newMode !== 'fullscreen' || $('osd').classList.contains('show'));
+
+    if (newMode === 'guide') {
       this._renderGuide();
+    } else if (newMode === 'details') {
+      this._renderDetails();
+    } else if (newMode === 'search') {
+      this._updateSearchMatches();
+      this._renderKeyboard();
+      this._renderSearchResults();
     }
   },
 
-  _showOsd: function(durationMs) {
-    this._updateOsdContent();
+  _openDetails: function(ch) {
+    if (!ch) return;
+    var self = this;
+    this.detChannel = ch;
+    this.detSchedule = null;
+    this.detIdx = 0;
+    this._setMode('details');
+    if (ch.epgId) {
+      fetchText(EPG_CH_URL + encodeURIComponent(ch.epgId), 4000)
+        .then(function(txt) {
+          var data = JSON.parse(txt);
+          if (self.detChannel && self.detChannel.id === ch.id) {
+            self.detSchedule = data;
+            self._renderDetails();
+          }
+        })
+        .catch(function() {});
+    }
+  },
+
+  _renderDetails: function() {
+    var ch = this.detChannel;
+    if (!ch) return;
+    var bm = badgeMeta(ch);
+    var box = $('det-icon-box');
+    box.className = 'ch-icon-box ' + (ch.logo && !failedLogos[ch.logo] ? '' : bm.cls);
+    box.innerHTML = renderIconHtml(ch);
+    attachImgFallbacks(box);
+
+    $('det-title').textContent = ch.name;
+    $('det-cats').textContent = (ch.chno ? ('CH ' + ch.chno + ' · ') : '') + (ch.groups || []).join(' · ');
+
+    var info = this._epgFor(ch);
+    var nowP = (this.detSchedule && this.detSchedule.now) ? this.detSchedule.now : (info && info.now ? info.now : null);
+    if (nowP && nowP.title) {
+      $('det-now-title').textContent = nowP.title;
+      $('det-now-time').textContent = fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop);
+      $('det-now-desc').textContent = nowP.desc || '';
+    } else {
+      $('det-now-title').textContent = 'Live Broadcast';
+      $('det-now-time').textContent = '';
+      $('det-now-desc').textContent = 'No program guide details available for this stream.';
+    }
+
+    var upEl = $('det-upcoming');
+    var upcoming = (this.detSchedule && this.detSchedule.upcoming) ? this.detSchedule.upcoming : [];
+    if (!upcoming.length && info && info.next) upcoming = [info.next];
+    if (upcoming.length) {
+      var uhtml = '<div class="det-lbl">Up Next</div>';
+      var lim = Math.min(4, upcoming.length);
+      for (var i = 0; i < lim; i++) {
+        uhtml += '<div class="up-row"><span class="up-t">' + fmtTime(upcoming[i].start) + '</span>' +
+          '<span class="up-n">' + escHtml(upcoming[i].title) + '</span></div>';
+      }
+      upEl.innerHTML = uhtml;
+    } else {
+      upEl.innerHTML = '';
+    }
+
+    var isFav = Store.isFav(ch.id);
+    $('det-btn-0').textContent = (this.active && this.active.id === ch.id) ? '▶ Back to Fullscreen' : '▶ Watch Channel';
+    $('det-btn-1').textContent = isFav ? '★ Remove from Favorites' : '☆ Add to Favorites';
+    $('det-btn-2').textContent = (FIT_MODES[this.fitIdx] || FIT_MODES[0]).label;
+    for (var b = 0; b < 4; b++) {
+      $('det-btn-' + b).classList.toggle('focused', b === this.detIdx);
+    }
+  },
+
+  _execDetailAction: function() {
+    var ch = this.detChannel;
+    if (!ch) return;
+    if (this.detIdx === 0) {
+      if (this.active && this.active.id === ch.id) this._setMode('fullscreen');
+      else this.tune(ch, true);
+    } else if (this.detIdx === 1) {
+      var added = Store.toggleFav(ch.id);
+      this._rebuildCatEntries();
+      this._renderGuide();
+      this._renderDetails();
+      this.toast(added ? ('★ Added ' + ch.name + ' to Favorites') : ('Removed ' + ch.name + ' from Favorites'));
+    } else if (this.detIdx === 2) {
+      this._cycleFitMode();
+      this._renderDetails();
+    } else if (this.detIdx === 3) {
+      this.toast('Refreshing channels & EPG…');
+      this._setMode('guide');
+      this.loadCatalog(false);
+    }
+  },
+
+  _showOsd: function(ms) {
+    this._updateOsd();
     $('osd').classList.add('show');
     $('top-bar').classList.add('show');
     clearTimeout(this.osdTimer);
     var self = this;
     this.osdTimer = setTimeout(function() {
       $('osd').classList.remove('show');
-      if (!self.guideOpen) $('top-bar').classList.remove('show');
-    }, durationMs || 5000);
+      if (self.mode === 'fullscreen') $('top-bar').classList.remove('show');
+    }, ms || 5000);
   },
 
   _toggleOsd: function() {
     if ($('osd').classList.contains('show')) {
       clearTimeout(this.osdTimer);
       $('osd').classList.remove('show');
-      if (!this.guideOpen) $('top-bar').classList.remove('show');
+      if (this.mode === 'fullscreen') $('top-bar').classList.remove('show');
     } else {
       this._showOsd(6000);
     }
   },
 
-  _updateOsdContent: function() {
+  _updateOsd: function() {
     var ch = this.active;
     if (!ch) return;
-    var nm = netMeta(ch);
-    $('osd-badge').className = 'ch-badge ' + nm.cls;
-    $('osd-num').textContent = nm.num;
-    $('osd-net').textContent = nm.tag;
-    $('osd-name').textContent = ch.name;
+    var bm = badgeMeta(ch);
+    var box = $('osd-icon-box');
+    box.className = 'ch-icon-box ' + (ch.logo && !failedLogos[ch.logo] ? '' : bm.cls);
+    box.innerHTML = renderIconHtml(ch);
+    attachImgFallbacks(box);
+
+    $('osd-name').textContent = (ch.chno ? (ch.chno + ' · ') : '') + ch.name;
+    $('osd-cat').textContent = (ch.groups || []).join(' · ');
 
     var info = this._epgFor(ch);
     var nowP = info && info.now ? info.now : null;
     var nxtP = info && info.next ? info.next : null;
-
     if (nowP && nowP.title) {
       $('osd-show').textContent = nowP.title;
+      $('osd-desc').textContent = nowP.desc || '';
       var nowSec = Math.floor(Date.now() / 1000);
       var dur = Math.max(1, (nowP.stop || 0) - (nowP.start || 0));
       var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / dur) * 100)));
@@ -1200,98 +1744,276 @@ var App = {
       $('osd-time').textContent = fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop);
     } else {
       $('osd-show').textContent = 'Live Broadcast';
+      $('osd-desc').textContent = '';
       $('osd-prog-wrap').style.display = 'none';
       $('osd-time').textContent = '';
     }
-
-    if (nxtP && nxtP.title) {
-      $('osd-next').textContent = 'Next (' + fmtTime(nxtP.start) + '): ' + nxtP.title;
-    } else {
-      $('osd-next').textContent = '';
-    }
+    $('osd-next').textContent = (nxtP && nxtP.title) ? ('Next (' + fmtTime(nxtP.start) + '): ' + nxtP.title) : '';
   },
 
   _renderGuide: function() {
+    this._renderCategories();
+    this._renderChannels();
+  },
+
+  _renderCategories: function() {
     var self = this;
-    var list = this.channels;
-    if (this.focusIdx >= list.length) this.focusIdx = Math.max(0, list.length - 1);
-    $('source-tag').textContent = this.sourceLabel;
+    var entries = this.catEntries;
+    var total = entries.length;
+    var win = CAT_WINDOW;
+    var start = Math.max(0, Math.min(this.catIdx - Math.floor(win / 2), total - win));
+    var end = Math.min(total, start + win);
 
-    var nowSec = Math.floor(Date.now() / 1000);
     var html = '';
-    for (var i = 0; i < list.length; i++) {
-      var ch = list[i];
-      var nm = netMeta(ch);
-      var isPlaying = this.active && this.active.id === ch.id;
-      var isFocused = (this.focusArea === 'channels' && i === this.focusIdx);
-      var info = this._epgFor(ch);
-      var nowP = info && info.now ? info.now : null;
+    for (var i = start; i < end; i++) {
+      var e = entries[i];
+      var isSel = (i === this.catIdx);
+      var isFoc = (this.guideCol === 'cats' && isSel);
+      html += '<div class="cat-item' + (isSel ? ' selected' : '') + (isFoc ? ' focused' : '') + '" data-i="' + i + '">' +
+        '<span class="cat-label">' + escHtml(e.label) + '</span>' +
+        (e.count !== null ? '<span class="cat-cnt">' + e.count + '</span>' : '') +
+        '</div>';
+    }
+    var el = $('cat-list');
+    el.innerHTML = html;
 
-      var showLine = nowP && nowP.title ? escHtml(nowP.title) : 'Live HD Broadcast';
-      var progHtml = '';
-      if (nowP && nowP.start && nowP.stop && nowP.stop > nowP.start) {
-        var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / (nowP.stop - nowP.start)) * 100)));
-        progHtml = '<div class="ch-time-row">' +
-          '<div class="ch-prog-track"><div class="ch-prog-fill" style="width:' + pct + '%"></div></div>' +
-          '<div class="ch-time-txt">' + fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop) + '</div>' +
-          '</div>';
-      }
-
-      html += '<div class="ch-card' + (isFocused ? ' focused' : '') + (isPlaying ? ' playing' : '') + '" data-i="' + i + '">' +
-        '<div class="ch-badge ' + nm.cls + '">' +
-          '<div class="ch-badge-num">' + escHtml(nm.num) + '</div>' +
-          '<div class="ch-badge-net">' + escHtml(nm.tag) + '</div>' +
-        '</div>' +
-        '<div class="ch-body">' +
-          '<div class="ch-top">' +
-            '<div class="ch-name">' + escHtml(ch.name) + '</div>' +
-            (isPlaying ? '<span class="ch-live-tag">LIVE</span>' : '') +
-          '</div>' +
-          '<div class="ch-show">' + showLine + '</div>' +
-          progHtml +
-        '</div>' +
-      '</div>';
+    var nodes = el.querySelectorAll('.cat-item');
+    for (var k = 0; k < nodes.length; k++) {
+      (function(node) {
+        node.addEventListener('click', function() {
+          var idx = parseInt(node.getAttribute('data-i'), 10);
+          self.catIdx = idx;
+          self.chIdx = 0;
+          if (self.catEntries[idx] && self.catEntries[idx].kind === 'search') {
+            self._setMode('search');
+          } else {
+            self.guideCol = 'channels';
+            self._renderGuide();
+          }
+        });
+      })(nodes[k]);
     }
 
-    var container = $('ch-list');
-    container.innerHTML = html;
+    $('cat-scroll-hint').textContent = (this.catIdx + 1) + ' / ' + total + ' categories';
+  },
 
-    var cards = container.querySelectorAll('.ch-card');
+  _renderChannelCardHtml: function(ch, idx, isFocused) {
+    var bm = badgeMeta(ch);
+    var isPlaying = this.active && this.active.id === ch.id;
+    var isFav = Store.isFav(ch.id);
+    var info = this._epgFor(ch);
+    var nowP = info && info.now ? info.now : null;
+    var nowSec = Math.floor(Date.now() / 1000);
+
+    var showLine = nowP && nowP.title ? escHtml(nowP.title) : escHtml((ch.groups || []).join(' · ') || 'Live Broadcast');
+    var progHtml = '';
+    if (nowP && nowP.start && nowP.stop && nowP.stop > nowP.start) {
+      var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / (nowP.stop - nowP.start)) * 100)));
+      progHtml = '<div class="ch-time-row">' +
+        '<div class="ch-prog-track"><div class="ch-prog-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="ch-time-txt">' + fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop) + '</div>' +
+        '</div>';
+    }
+
+    var iconCls = (ch.logo && !failedLogos[ch.logo]) ? 'ch-icon-box' : ('ch-icon-box ' + bm.cls);
+    return '<div class="ch-card' + (isFocused ? ' focused' : '') + (isPlaying ? ' playing' : '') + '" data-i="' + idx + '">' +
+      '<div class="' + iconCls + '">' + renderIconHtml(ch) + '</div>' +
+      '<div class="ch-body">' +
+        '<div class="ch-top">' +
+          (ch.chno ? '<span class="ch-num-pill">' + escHtml(ch.chno) + '</span>' : '') +
+          '<div class="ch-name">' + escHtml(ch.name) + '</div>' +
+          (isPlaying ? '<span class="ch-live-tag">LIVE</span>' : '') +
+          (isFav ? '<span class="ch-fav-star">★</span>' : '') +
+        '</div>' +
+        '<div class="ch-show">' + showLine + '</div>' +
+        progHtml +
+      '</div>' +
+    '</div>';
+  },
+
+  _renderChannels: function() {
+    var self = this;
+    var entry = this.catEntries[this.catIdx] || { label: 'Channels', kind: 'all' };
+    var list = this._currentCatChannels();
+    if (this.chIdx >= list.length) this.chIdx = Math.max(0, list.length - 1);
+
+    $('ch-cat-title').textContent = entry.kind === 'search' ? 'All Channels (press OK on Search to filter)' : entry.label;
+    $('ch-pos').textContent = list.length ? ((this.chIdx + 1) + ' / ' + list.length) : '0 channels';
+
+    var el = $('ch-list');
+    if (!list.length) {
+      el.innerHTML = '<div class="ch-empty">' +
+        (entry.kind === 'favs'
+          ? 'No favorites yet.<br/>Highlight any channel and press <b>▶</b> to add it to ★ Favorites.'
+          : 'No channels in this list yet.') +
+        '</div>';
+    } else {
+      var win = CH_WINDOW;
+      var start = Math.max(0, Math.min(this.chIdx - Math.floor(win / 2), list.length - win));
+      var end = Math.min(list.length, start + win);
+      var html = '';
+      for (var i = start; i < end; i++) {
+        var isFoc = (this.guideCol === 'channels' && this.mode === 'guide' && i === this.chIdx);
+        html += this._renderChannelCardHtml(list[i], i, isFoc);
+      }
+      el.innerHTML = html;
+      attachImgFallbacks(el);
+
+      var cards = el.querySelectorAll('.ch-card');
+      for (var k = 0; k < cards.length; k++) {
+        (function(card) {
+          card.addEventListener('click', function() {
+            var idx = parseInt(card.getAttribute('data-i'), 10);
+            var cur = self._currentCatChannels();
+            if (cur[idx]) {
+              self.chIdx = idx;
+              self.tune(cur[idx], true);
+            }
+          });
+        })(cards[k]);
+      }
+    }
+
+    if (this.guideCol === 'cats') {
+      $('guide-foot').innerHTML = '<span><span class="k-badge">▲▼</span>Category</span>' +
+        '<span><span class="k-badge">▶ / OK</span>Open</span>' +
+        '<span><span class="k-badge">BACK</span>Hide</span>' +
+        '<span>' + APP_VERSION + '</span>';
+    } else {
+      $('guide-foot').innerHTML = '<span><span class="k-badge">◀</span>Cats</span>' +
+        '<span><span class="k-badge">OK</span>Watch</span>' +
+        '<span><span class="k-badge">▶</span>Info / ★Fav</span>' +
+        '<span><span class="k-badge">CH±</span>Page</span>' +
+        '<span><span class="k-badge">BACK</span>Hide</span>';
+    }
+  },
+
+  /* ── Search Overlay ──────────────────────────────────────────────── */
+  _updateSearchMatches: function() {
+    var q = this.srchQuery.trim().toLowerCase();
+    var out = [];
+    if (!q) {
+      out = this.allChannels.slice(0, 60);
+    } else {
+      for (var i = 0; i < this.allChannels.length; i++) {
+        var ch = this.allChannels[i];
+        var hay = (ch.name + ' ' + (ch.chno || '') + ' ' + (ch.groups || []).join(' ')).toLowerCase();
+        var info = this._epgFor(ch);
+        if (info && info.now && info.now.title) hay += ' ' + info.now.title.toLowerCase();
+        if (hay.indexOf(q) !== -1) {
+          out.push(ch);
+          if (out.length >= 120) break;
+        }
+      }
+    }
+    this.srchResults = out;
+    if (this.srchResIdx >= out.length) this.srchResIdx = 0;
+  },
+
+  _renderKeyboard: function() {
+    var self = this;
+    var box = $('srch-box');
+    if (this.srchQuery) {
+      box.className = '';
+      box.textContent = this.srchQuery;
+    } else {
+      box.className = 'empty';
+      box.textContent = 'Type a channel, category, or show…';
+    }
+
+    var html = '';
+    for (var r = 0; r < KB_ROWS.length; r++) {
+      html += '<div class="kb-row">';
+      for (var c = 0; c < KB_ROWS[r].length; c++) {
+        var lbl = KB_ROWS[r][c];
+        var showLbl = lbl === 'BKSP' ? '⌫' : (lbl === 'RESULTS' ? 'RESULTS ▶' : lbl);
+        var wide = (lbl === 'SPACE' || lbl === 'RESULTS' || lbl === 'CLEAR') ? ' wide' : '';
+        var foc = (this.srchArea === 'kb' && r === this.kbRow && c === this.kbCol) ? ' focused' : '';
+        html += '<div class="kb-key' + wide + foc + '" data-r="' + r + '" data-c="' + c + '">' + escHtml(showLbl) + '</div>';
+      }
+      html += '</div>';
+    }
+    var grid = $('kb-grid');
+    grid.innerHTML = html;
+    var keys = grid.querySelectorAll('.kb-key');
+    for (var i = 0; i < keys.length; i++) {
+      (function(k) {
+        k.addEventListener('click', function() {
+          self.srchArea = 'kb';
+          self.kbRow = parseInt(k.getAttribute('data-r'), 10);
+          self.kbCol = parseInt(k.getAttribute('data-c'), 10);
+          self._pressKbKey();
+        });
+      })(keys[i]);
+    }
+  },
+
+  _pressKbKey: function() {
+    var val = KB_ROWS[this.kbRow][this.kbCol];
+    if (val === 'BKSP') {
+      this.srchQuery = this.srchQuery.slice(0, -1);
+    } else if (val === 'CLEAR') {
+      this.srchQuery = '';
+    } else if (val === 'SPACE') {
+      if (this.srchQuery.length < 28) this.srchQuery += ' ';
+    } else if (val === 'RESULTS') {
+      if (this.srchResults.length) {
+        this.srchArea = 'results';
+        this.srchResIdx = 0;
+        this._renderKeyboard();
+        this._renderSearchResults();
+      }
+      return;
+    } else {
+      if (this.srchQuery.length < 28) this.srchQuery += val;
+    }
+    this._updateSearchMatches();
+    this._renderKeyboard();
+    this._renderSearchResults();
+  },
+
+  _renderSearchResults: function() {
+    var self = this;
+    var list = this.srchResults;
+    $('srch-meta').textContent = this.srchQuery
+      ? (list.length + (list.length >= 120 ? '+' : '') + ' matches for "' + this.srchQuery + '"')
+      : ('Popular / Baltimore (' + this.allChannels.length + ' total)');
+    var el = $('srch-results');
+    if (!list.length) {
+      el.innerHTML = '<div class="ch-empty">No matching channels found.</div>';
+      return;
+    }
+    var win = SRCH_WINDOW;
+    var start = Math.max(0, Math.min(this.srchResIdx - Math.floor(win / 2), list.length - win));
+    var end = Math.min(list.length, start + win);
+    var html = '';
+    for (var i = start; i < end; i++) {
+      html += this._renderChannelCardHtml(list[i], i, this.srchArea === 'results' && i === this.srchResIdx);
+    }
+    el.innerHTML = html;
+    attachImgFallbacks(el);
+
+    var cards = el.querySelectorAll('.ch-card');
     for (var k = 0; k < cards.length; k++) {
       (function(card) {
         card.addEventListener('click', function() {
           var idx = parseInt(card.getAttribute('data-i'), 10);
-          if (self.channels[idx]) {
-            self.focusArea = 'channels';
-            self.focusIdx = idx;
-            self.tune(self.channels[idx], true);
-          }
+          if (self.srchResults[idx]) self.tune(self.srchResults[idx], true);
         });
       })(cards[k]);
     }
-
-    $('act-fit').classList.toggle('focused', this.focusArea === 'actions' && this.actionIdx === 0);
-    $('act-refresh').classList.toggle('focused', this.focusArea === 'actions' && this.actionIdx === 1);
-
-    var focusedEl = container.querySelector('.ch-card.focused');
-    if (focusedEl && focusedEl.scrollIntoView) {
-      focusedEl.scrollIntoView({ block: 'nearest' });
-    }
   },
 
+  /* ── Helpers ─────────────────────────────────────────────────────── */
   _setStatus: function(text, state) {
     $('live-txt').textContent = text;
     $('live-dot').className = 'live-dot' + (state === 'on' ? ' on' : state === 'err' ? ' err' : '');
   },
-
   _showLoader: function(msg) {
     $('loader-txt').textContent = msg || 'Loading…';
     $('loader').classList.add('show');
   },
-  _hideLoader: function() {
-    $('loader').classList.remove('show');
-  },
-
+  _hideLoader: function() { $('loader').classList.remove('show'); },
   toast: function(msg) {
     var t = $('toast');
     t.textContent = msg;
@@ -1300,16 +2022,138 @@ var App = {
     this.toastTimer = setTimeout(function() { t.classList.remove('show'); }, 3000);
   },
 
+  /* ── Key Handling (Samsung SolarCell Smart Remote First!) ────────── */
   _onKey: function(e) {
     var c = e.keyCode || 0;
     var k = e.key || '';
 
-    if (pingCount < 10) {
+    if (pingCount < 8) {
       pingCount++;
       sendPing('ev=key&kc=' + c + '&k=' + encodeURIComponent(k));
     }
 
-    // Digits 0-9
+    var isUp   = (c === 38 || k === 'ArrowUp' || k === 'Up');
+    var isDown = (c === 40 || k === 'ArrowDown' || k === 'Down');
+    var isLeft = (c === 37 || k === 'ArrowLeft' || k === 'Left');
+    var isRight= (c === 39 || k === 'ArrowRight' || k === 'Right');
+    var isOk   = (c === 13 || k === 'Enter');
+    var isBack = (c === 10009 || c === 27 || c === 8 || k === 'XF86Back' || k === 'Back' || k === 'BrowserBack' || k === 'Escape');
+    var isChUp = (c === 427 || c === 33 || k === 'ChannelUp' || k === 'PageUp');
+    var isChDn = (c === 428 || c === 34 || k === 'ChannelDown' || k === 'PageDown');
+
+    // Global EXIT
+    if (c === 10182) {
+      try { if (typeof tizen !== 'undefined' && tizen.application) tizen.application.getCurrentApplication().exit(); } catch (err) {}
+      return;
+    }
+
+    // Play/Pause
+    if (c === 415 || c === 19 || c === 10252 || k === 'MediaPlayPause') {
+      e.preventDefault();
+      Player.togglePause();
+      return;
+    }
+
+    // Color button shortcuts (optional — everything also works via D-pad!)
+    if (c === 403) { e.preventDefault(); this.toast('Refreshing channels & EPG…'); this.loadCatalog(false); return; }
+    if (c === 404) { e.preventDefault(); this._cycleFitMode(); return; }
+    if (c === 405) { e.preventDefault(); this._setMode(this.mode === 'search' ? 'guide' : 'search'); return; }
+    if (c === 406) {
+      e.preventDefault();
+      var target = this.active;
+      if (this.mode === 'guide' && this.guideCol === 'channels') {
+        var curL = this._currentCatChannels();
+        if (curL[this.chIdx]) target = curL[this.chIdx];
+      }
+      if (target) {
+        var added = Store.toggleFav(target.id);
+        this._rebuildCatEntries();
+        if (this.mode === 'guide') this._renderGuide();
+        this.toast(added ? ('★ Favorited ' + target.name) : ('Removed ' + target.name));
+      }
+      return;
+    }
+    if (c === 457) { e.preventDefault(); this._toggleOsd(); return; }
+    if (c === 10135) { e.preventDefault(); this._setMode(this.mode === 'fullscreen' ? 'guide' : 'fullscreen'); return; }
+
+    // ── SEARCH MODE ────────────────────────────────────────────────
+    if (this.mode === 'search') {
+      if (isBack) { e.preventDefault(); this._setMode('guide'); return; }
+      if (this.srchArea === 'kb') {
+        if (isUp) {
+          e.preventDefault();
+          this.kbRow = (this.kbRow - 1 + KB_ROWS.length) % KB_ROWS.length;
+          this.kbCol = Math.min(this.kbCol, KB_ROWS[this.kbRow].length - 1);
+          this._renderKeyboard();
+          return;
+        }
+        if (isDown) {
+          e.preventDefault();
+          this.kbRow = (this.kbRow + 1) % KB_ROWS.length;
+          this.kbCol = Math.min(this.kbCol, KB_ROWS[this.kbRow].length - 1);
+          this._renderKeyboard();
+          return;
+        }
+        if (isLeft) {
+          e.preventDefault();
+          this.kbCol = (this.kbCol - 1 + KB_ROWS[this.kbRow].length) % KB_ROWS[this.kbRow].length;
+          this._renderKeyboard();
+          return;
+        }
+        if (isRight) {
+          e.preventDefault();
+          if (this.kbCol < KB_ROWS[this.kbRow].length - 1) {
+            this.kbCol++;
+            this._renderKeyboard();
+          } else if (this.srchResults.length) {
+            this.srchArea = 'results';
+            this.srchResIdx = 0;
+            this._renderKeyboard();
+            this._renderSearchResults();
+          }
+          return;
+        }
+        if (isOk) { e.preventDefault(); this._pressKbKey(); return; }
+      } else {
+        // Results column
+        if (isLeft) {
+          e.preventDefault();
+          this.srchArea = 'kb';
+          this._renderKeyboard();
+          this._renderSearchResults();
+          return;
+        }
+        if (isUp && this.srchResults.length) {
+          e.preventDefault();
+          this.srchResIdx = (this.srchResIdx - 1 + this.srchResults.length) % this.srchResults.length;
+          this._renderSearchResults();
+          return;
+        }
+        if (isDown && this.srchResults.length) {
+          e.preventDefault();
+          this.srchResIdx = (this.srchResIdx + 1) % this.srchResults.length;
+          this._renderSearchResults();
+          return;
+        }
+        if (isOk && this.srchResults[this.srchResIdx]) {
+          e.preventDefault();
+          this.tune(this.srchResults[this.srchResIdx], true);
+          return;
+        }
+      }
+      return;
+    }
+
+    // ── DETAILS PANEL MODE ─────────────────────────────────────────
+    if (this.mode === 'details') {
+      if (isBack || isLeft) { e.preventDefault(); this._setMode('guide'); return; }
+      if (isUp)   { e.preventDefault(); this.detIdx = (this.detIdx + 3) % 4; this._renderDetails(); return; }
+      if (isDown) { e.preventDefault(); this.detIdx = (this.detIdx + 1) % 4; this._renderDetails(); return; }
+      if (isOk)   { e.preventDefault(); this._execDetailAction(); return; }
+      return;
+    }
+
+    // Digits 0-9 (only outside search)
     if (c >= 48 && c <= 57) {
       e.preventDefault();
       var self = this;
@@ -1326,137 +2170,116 @@ var App = {
       return;
     }
 
-    var list = this.channels;
-
-    // UP
-    if (c === 38 || k === 'ArrowUp' || k === 'Up') {
-      e.preventDefault();
-      if (!this.guideOpen) {
-        this._setGuideOpen(true);
-      } else if (this.focusArea === 'actions') {
-        this.focusArea = 'channels';
-        this.focusIdx = Math.max(0, list.length - 1);
-        this._renderGuide();
-      } else if (this.focusIdx > 0) {
-        this.focusIdx--;
-        this._renderGuide();
-      } else {
-        this.focusArea = 'actions';
-        this._renderGuide();
-      }
-      return;
-    }
-
-    // DOWN
-    if (c === 40 || k === 'ArrowDown' || k === 'Down') {
-      e.preventDefault();
-      if (!this.guideOpen) {
-        this._setGuideOpen(true);
-      } else if (this.focusArea === 'actions') {
-        this.focusArea = 'channels';
-        this.focusIdx = 0;
-        this._renderGuide();
-      } else if (this.focusIdx < list.length - 1) {
-        this.focusIdx++;
-        this._renderGuide();
-      } else {
-        this.focusArea = 'actions';
-        this._renderGuide();
-      }
-      return;
-    }
-
-    // LEFT
-    if (c === 37 || k === 'ArrowLeft' || k === 'Left') {
-      e.preventDefault();
-      if (!this.guideOpen) {
-        this._setGuideOpen(true);
-      } else if (this.focusArea === 'actions') {
-        this.actionIdx = (this.actionIdx === 0) ? 1 : 0;
-        this._renderGuide();
-      }
-      return;
-    }
-
-    // RIGHT
-    if (c === 39 || k === 'ArrowRight' || k === 'Right') {
-      e.preventDefault();
-      if (this.guideOpen) {
-        if (this.focusArea === 'actions') {
-          this.actionIdx = (this.actionIdx === 0) ? 1 : 0;
-          this._renderGuide();
-        } else {
-          this._setGuideOpen(false);
-        }
-      } else {
-        this._toggleOsd();
-      }
-      return;
-    }
-
-    // OK / ENTER
-    if (c === 13 || k === 'Enter') {
-      e.preventDefault();
-      if ($('tv').muted) {
-        $('tv').muted = false;
-        this.toast('Audio unmuted');
+    // ── FULLSCREEN MODE ────────────────────────────────────────────
+    if (this.mode === 'fullscreen') {
+      if (isOk) {
+        e.preventDefault();
+        if ($('tv').muted) { $('tv').muted = false; this.toast('Audio unmuted'); return; }
+        this._setMode('guide');
         return;
       }
-      if (!this.guideOpen) {
-        this._setGuideOpen(true);
-      } else if (this.focusArea === 'actions') {
-        if (this.actionIdx === 0) this._cycleFitMode();
-        else { this.toast('Refreshing guide…'); this.refreshAll(false); }
-      } else if (list[this.focusIdx]) {
-        var picked = list[this.focusIdx];
-        if (this.active && this.active.id === picked.id) {
-          this._setGuideOpen(false);
+      if (isLeft || isBack) { e.preventDefault(); this._setMode('guide'); return; }
+      if (isRight) { e.preventDefault(); this._toggleOsd(); return; }
+      if (isChUp || isDown) { e.preventDefault(); this.zap(1); return; }
+      if (isChDn || isUp)   { e.preventDefault(); this.zap(-1); return; }
+      return;
+    }
+
+    // ── GUIDE MODE ─────────────────────────────────────────────────
+    if (isBack) { e.preventDefault(); this._setMode('fullscreen'); return; }
+
+    if (this.guideCol === 'cats') {
+      var catLen = this.catEntries.length;
+      if (isUp && catLen) {
+        e.preventDefault();
+        this.catIdx = (this.catIdx - 1 + catLen) % catLen;
+        this.chIdx = 0;
+        this._renderGuide();
+        return;
+      }
+      if (isDown && catLen) {
+        e.preventDefault();
+        this.catIdx = (this.catIdx + 1) % catLen;
+        this.chIdx = 0;
+        this._renderGuide();
+        return;
+      }
+      if (isChUp && catLen) {
+        e.preventDefault();
+        this.catIdx = Math.max(0, this.catIdx - 6);
+        this.chIdx = 0;
+        this._renderGuide();
+        return;
+      }
+      if (isChDn && catLen) {
+        e.preventDefault();
+        this.catIdx = Math.min(catLen - 1, this.catIdx + 6);
+        this.chIdx = 0;
+        this._renderGuide();
+        return;
+      }
+      if (isRight || isOk) {
+        e.preventDefault();
+        var ent = this.catEntries[this.catIdx];
+        if (ent && ent.kind === 'search') {
+          this.srchArea = 'kb';
+          this._setMode('search');
         } else {
-          this.tune(picked, true);
+          this.guideCol = 'channels';
+          this._renderGuide();
         }
+        return;
       }
       return;
     }
 
-    // BACK (10009) / ESC (27) / Backspace (8)
-    if (c === 10009 || c === 27 || c === 8 || k === 'XF86Back' || k === 'Back' || k === 'BrowserBack' || k === 'Escape') {
+    // guideCol === 'channels'
+    var list = this._currentCatChannels();
+    if (isLeft) {
       e.preventDefault();
-      this._setGuideOpen(!this.guideOpen);
+      this.guideCol = 'cats';
+      this._renderGuide();
       return;
     }
-
-    // EXIT (10182)
-    if (c === 10182) {
-      try {
-        if (typeof tizen !== 'undefined' && tizen.application) {
-          tizen.application.getCurrentApplication().exit();
-        }
-      } catch (err) {}
-      return;
-    }
-
-    // Channel Up (427 / PageUp 33) & Channel Down (428 / PageDown 34)
-    if (c === 427 || c === 33 || k === 'ChannelUp' || k === 'PageUp') { e.preventDefault(); this.zap(1); return; }
-    if (c === 428 || c === 34 || k === 'ChannelDown' || k === 'PageDown') { e.preventDefault(); this.zap(-1); return; }
-
-    // Play / Pause / PlayPause
-    if (c === 415 || c === 19 || c === 10252 || k === 'MediaPlayPause') {
+    if (isUp && list.length) {
       e.preventDefault();
-      Player.togglePause();
+      this.chIdx = (this.chIdx - 1 + list.length) % list.length;
+      this._renderChannels();
       return;
     }
-
-    // INFO (457)
-    if (c === 457 || c === 73) { e.preventDefault(); this._toggleOsd(); return; }
-
-    // MENU (10135)
-    if (c === 10135) { e.preventDefault(); this._setGuideOpen(!this.guideOpen); return; }
-
-    // RED (403) — Refresh
-    if (c === 403) { e.preventDefault(); this.toast('Refreshing guide…'); this.refreshAll(false); return; }
-
-    // GREEN (404) — Screen Fit cycle
-    if (c === 404) { e.preventDefault(); this._cycleFitMode(); return; }
+    if (isDown && list.length) {
+      e.preventDefault();
+      this.chIdx = (this.chIdx + 1) % list.length;
+      this._renderChannels();
+      return;
+    }
+    if (isChUp && list.length) {
+      e.preventDefault();
+      this.chIdx = Math.max(0, this.chIdx - CH_WINDOW);
+      this._renderChannels();
+      return;
+    }
+    if (isChDn && list.length) {
+      e.preventDefault();
+      this.chIdx = Math.min(list.length - 1, this.chIdx + CH_WINDOW);
+      this._renderChannels();
+      return;
+    }
+    if (isRight && list[this.chIdx]) {
+      e.preventDefault();
+      this._openDetails(list[this.chIdx]);
+      return;
+    }
+    if (isOk) {
+      e.preventDefault();
+      if ($('tv').muted) { $('tv').muted = false; this.toast('Audio unmuted'); return; }
+      if (list[this.chIdx]) {
+        var picked = list[this.chIdx];
+        if (this.active && this.active.id === picked.id) this._setMode('fullscreen');
+        else this.tune(picked, true);
+      }
+      return;
+    }
   }
 };
 
