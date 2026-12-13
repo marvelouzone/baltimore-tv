@@ -1,7 +1,7 @@
 {
   "name": "baltimore-tv",
-  "version": "1.1.0",
-  "description": "Baltimore & US Live TV with categories, channel logos, favorites, search, and live EPG",
+  "version": "1.2.0",
+  "description": "Baltimore & US Live TV with TiviMate PiP Grid Guide, HLS proxy fix, channel icons, and full EPG search",
   "packageType": "app",
   "appName": "Baltimore Live TV",
   "appPath": "app/index.html",

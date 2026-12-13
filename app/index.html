@@ -8,16 +8,20 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg-glass: rgba(7, 11, 19, 0.94);
-  --bg-rail: rgba(4, 7, 13, 0.97);
-  --card: rgba(255, 255, 255, 0.06);
-  --card-active: rgba(52, 152, 255, 0.20);
-  --card-focus: rgba(52, 152, 255, 0.34);
+  --bg0: #060911;
+  --bg1: #0b111e;
+  --bg2: #111a2c;
+  --rail: #080d17;
+  --card: rgba(255, 255, 255, 0.055);
+  --card-active: rgba(52, 152, 255, 0.22);
+  --card-focus: rgba(52, 152, 255, 0.36);
+  --prog-now: rgba(56, 163, 255, 0.17);
+  --prog-bg: rgba(255, 255, 255, 0.05);
   --accent: #38a3ff;
   --glow: rgba(56, 163, 255, 0.62);
   --text: #ffffff;
   --muted: #c2cee0;
-  --dim: #8493ab;
+  --dim: #8292ab;
   --live: #2be385;
   --gold: #ffca45;
   --err: #ff5b62;
@@ -43,7 +47,7 @@ html, body {
   overflow: hidden;
 }
 
-/* ── Edge-to-Edge Fullscreen Video ──────────────────────────────────── */
+/* ── Live Video Element (seamlessly transitions Fullscreen <-> Top-Left PiP) */
 #tv {
   position: fixed;
   top: 0; left: 0;
@@ -52,267 +56,458 @@ html, body {
   object-fit: cover;
   background: #000;
   display: block;
+  z-index: 10;
+  transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease, border-radius 0.18s ease;
 }
 #tv.fit-contain { object-fit: contain; }
 #tv.fit-cover   { object-fit: cover; }
 #tv.fit-fill    { object-fit: fill; }
 
-/* ── Top-Right Clock + Status Pill ──────────────────────────────────── */
-#top-bar {
-  position: fixed;
-  top: 2.6vh;
-  right: 2.4vw;
-  display: flex;
-  align-items: center;
-  gap: 1.1vw;
-  padding: 1.1vh 1.6vw;
-  border-radius: 999px;
-  background: rgba(8, 12, 20, 0.88);
-  border: 0.16vh solid rgba(255, 255, 255, 0.16);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  z-index: 40;
-  pointer-events: none;
-}
-#top-bar.show { opacity: 1; }
-.live-pill {
-  display: flex;
-  align-items: center;
-  gap: 0.6vw;
-  font-size: 2.0vh;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.live-dot {
-  width: 1.25vh;
-  height: 1.25vh;
-  border-radius: 50%;
-  background: var(--dim);
-}
-.live-dot.on  { background: var(--live); box-shadow: 0 0 1.2vh var(--live); }
-.live-dot.err { background: var(--err);  box-shadow: 0 0 1.2vh var(--err); }
-#clock {
-  font-size: 2.3vh;
-  font-weight: 800;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-  padding-left: 1.1vw;
-  border-left: 0.14vh solid rgba(255, 255, 255, 0.2);
+/* Exact 16:9 Top-Left PiP slot when Grid Guide is open */
+#tv.pip {
+  top: 1.6vh;
+  left: 1.6vw;
+  width: 30.8vw;
+  height: 30.8vh;
+  border-radius: 1.2vh;
+  z-index: 56;
+  box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.75);
 }
 
-/* ── Two-Column Floating Guide Drawer (69vw total) ──────────────────── */
-#guide {
+/* PiP Frame + Mini Loader/Status Overlay (matches exact PiP bounds) */
+#pip-overlay {
   position: fixed;
-  top: 0; left: 0; bottom: 0;
-  width: 69vw;
-  display: flex;
-  flex-direction: row;
-  background: linear-gradient(90deg, rgba(5, 8, 14, 0.97) 0%, rgba(9, 14, 24, 0.94) 90%, rgba(9, 14, 24, 0.82) 100%);
-  border-right: 0.18vh solid rgba(255, 255, 255, 0.16);
-  transform: translateX(0);
-  opacity: 1;
-  transition: transform 0.2s ease, opacity 0.18s ease;
-  z-index: 50;
+  top: 1.6vh;
+  left: 1.6vw;
+  width: 30.8vw;
+  height: 30.8vh;
+  border-radius: 1.2vh;
+  border: 0.24vh solid rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.0vh 0.9vw;
+  z-index: 58;
 }
-#guide.closed {
-  transform: translateX(-74vw);
+#pip-overlay.show { display: flex; }
+.pip-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45vw;
+  padding: 0.45vh 0.75vw;
+  border-radius: 999px;
+  background: rgba(6, 10, 18, 0.82);
+  border: 0.12vh solid rgba(255, 255, 255, 0.18);
+  font-size: 1.55vh;
+  font-weight: 800;
+  color: #fff;
+  max-width: 24vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pip-dot {
+  width: 1.0vh;
+  height: 1.0vh;
+  border-radius: 50%;
+  background: var(--dim);
+  flex-shrink: 0;
+}
+.pip-dot.on  { background: var(--live); box-shadow: 0 0 0.9vh var(--live); }
+.pip-dot.err { background: var(--err);  box-shadow: 0 0 0.9vh var(--err); }
+#pip-center-msg {
+  align-self: center;
+  padding: 0.9vh 1.2vw;
+  border-radius: 1vh;
+  background: rgba(6, 10, 18, 0.88);
+  font-size: 1.85vh;
+  font-weight: 700;
+  color: #fff;
+  display: none;
+}
+#pip-center-msg.show { display: block; }
+#pip-bottom-hint {
+  align-self: flex-end;
+  padding: 0.4vh 0.75vw;
+  border-radius: 0.7vh;
+  background: rgba(6, 10, 18, 0.78);
+  font-size: 1.45vh;
+  font-weight: 700;
+  color: #cfe3ff;
+}
+
+/* ── Main Guide Shell ───────────────────────────────────────────────── */
+#guide-shell {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: linear-gradient(180deg, #070b14 0%, #0a101d 40%, #070b13 100%);
+  display: flex;
+  flex-direction: column;
+  z-index: 50;
+  opacity: 1;
+  transition: opacity 0.18s ease;
+}
+#guide-shell.hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+/* Overlay Guide Style variant (video stays fullscreen behind left drawer) */
+#guide-shell.style-overlay {
+  width: 74vw;
+  background: linear-gradient(90deg, rgba(6, 9, 17, 0.96) 0%, rgba(10, 16, 28, 0.93) 88%, rgba(10, 16, 28, 0.78) 100%);
+  border-right: 0.18vh solid rgba(255, 255, 255, 0.16);
+}
+#guide-shell.style-overlay #hero-bar { display: none; }
+#guide-shell.style-overlay #guide-body { height: 100vh; }
+
+/* ── Top Hero Bar (34vh — PiP space on left, Focused Show Info on right) */
+#hero-bar {
+  height: 34vh;
+  flex-shrink: 0;
+  display: flex;
+  padding: 1.6vh 1.8vw 1.4vh 34.0vw;
+  border-bottom: 0.15vh solid rgba(255, 255, 255, 0.11);
+  background: linear-gradient(180deg, rgba(16, 25, 43, 0.7) 0%, rgba(9, 14, 24, 0.4) 100%);
+}
+#hero-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hero-top {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+}
+#hero-icon-box {
+  width: 5.2vw;
+  height: 6.4vh;
+}
+.hero-titles {
+  flex: 1;
+  min-width: 0;
+}
+.hero-ch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7vw;
+}
+#hero-ch-name {
+  font-size: 3.1vh;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hero-cat-pill {
+  font-size: 1.65vh;
+  font-weight: 800;
+  color: #cfe3ff;
+  background: rgba(56, 163, 255, 0.22);
+  padding: 0.3vh 0.7vw;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+#hero-clock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35vh;
+  flex-shrink: 0;
+}
+#hero-clock {
+  font-size: 2.8vh;
+  font-weight: 900;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+#hero-action-pill {
+  font-size: 1.65vh;
+  font-weight: 800;
+  padding: 0.4vh 0.9vw;
+  border-radius: 999px;
+  background: rgba(56, 163, 255, 0.24);
+  border: 0.15vh solid rgba(56, 163, 255, 0.6);
+  color: #fff;
+  white-space: nowrap;
+}
+#hero-action-pill.ready-full {
+  background: rgba(43, 227, 133, 0.22);
+  border-color: var(--live);
+  color: #d8ffea;
+}
+
+#hero-show-title {
+  font-size: 2.65vh;
+  font-weight: 800;
+  color: #f0f6ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.4vh;
+}
+.hero-prog-row {
+  display: flex;
+  align-items: center;
+  gap: 1.0vw;
+}
+#hero-prog-track {
+  width: 18vw;
+  height: 0.65vh;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  display: none;
+}
+#hero-prog-fill { height: 100%; background: var(--accent); }
+#hero-time {
+  font-size: 1.8vh;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#hero-next {
+  font-size: 1.85vh;
+  font-weight: 600;
+  color: #cfe0f7;
+  margin-left: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 34vw;
+}
+#hero-desc {
+  font-size: 1.85vh;
+  color: var(--muted);
+  line-height: 1.3;
+  max-height: 5.0vh;
+  overflow: hidden;
+}
+
+/* ── Bottom Guide Body (66vh — Left Categories + Right Grid) ────────── */
+#guide-body {
+  height: 66vh;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
 }
 
 /* Left Rail: Categories */
 #cat-pane {
-  width: 21vw;
+  width: 18.5vw;
   flex-shrink: 0;
-  background: var(--bg-rail);
-  border-right: 0.15vh solid rgba(255, 255, 255, 0.10);
+  background: var(--rail);
+  border-right: 0.15vh solid rgba(255, 255, 255, 0.11);
   display: flex;
   flex-direction: column;
-  padding: 2.6vh 1.1vw 2.0vh 1.5vw;
+  padding: 1.3vh 0.9vw 1.2vh 1.2vw;
 }
-.brand {
+.rail-head {
   display: flex;
   align-items: center;
-  gap: 0.85vw;
-  margin-bottom: 2.0vh;
+  justify-content: space-between;
+  padding: 0 0.4vw 1.0vh 0.4vw;
   flex-shrink: 0;
 }
-.brand-mark {
-  width: 4.6vh;
-  height: 4.6vh;
-  border-radius: 1.1vh;
-  background: linear-gradient(135deg, #38a3ff 0%, #1555c9 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.0vh;
+.rail-title {
+  font-size: 1.8vh;
   font-weight: 900;
-  color: #fff;
-  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
 }
-.brand-title {
-  font-size: 2.7vh;
-  font-weight: 900;
-  line-height: 1.05;
-  color: #fff;
+#rail-meta {
+  font-size: 1.55vh;
+  font-weight: 700;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
-.brand-sub {
-  font-size: 1.6vh;
-  font-weight: 600;
-  color: var(--muted);
-  margin-top: 0.2vh;
-}
-
 #cat-list {
   flex: 1;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 0.7vh;
+  gap: 0.55vh;
 }
 .cat-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5vw;
-  padding: 1.25vh 1.0vw;
-  min-height: 6.4vh;
-  border-radius: 1.1vh;
-  background: transparent;
-  border: 0.28vh solid transparent;
+  gap: 0.4vw;
+  padding: 1.0vh 0.8vw;
+  height: 6.1vh;
+  border-radius: 1.0vh;
+  border: 0.26vh solid transparent;
   color: var(--muted);
-  font-size: 2.2vh;
+  font-size: 2.05vh;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .cat-item.selected {
-  background: rgba(56, 163, 255, 0.15);
+  background: rgba(56, 163, 255, 0.16);
   color: #fff;
-  border-color: rgba(56, 163, 255, 0.45);
+  border-color: rgba(56, 163, 255, 0.48);
 }
 .cat-item.focused {
   background: var(--card-focus);
   color: #fff;
   border-color: #ffffff;
-  box-shadow: 0 0 0 0.24vh var(--glow);
+  box-shadow: 0 0 0 0.22vh var(--glow);
 }
-.cat-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.cat-label { overflow: hidden; text-overflow: ellipsis; }
 .cat-cnt {
-  font-size: 1.65vh;
+  font-size: 1.5vh;
   font-weight: 800;
   color: var(--dim);
   background: rgba(255, 255, 255, 0.08);
-  padding: 0.25vh 0.55vw;
+  padding: 0.2vh 0.48vw;
   border-radius: 999px;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 .cat-item.selected .cat-cnt,
-.cat-item.focused .cat-cnt {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.18);
-}
+.cat-item.focused .cat-cnt { color: #fff; background: rgba(255, 255, 255, 0.2); }
 
-#cat-scroll-hint {
-  margin-top: 1.0vh;
-  font-size: 1.55vh;
-  font-weight: 600;
-  color: var(--dim);
-  text-align: center;
-  flex-shrink: 0;
-}
-
-/* Right Pane: Channels in Category */
-#ch-pane {
+/* Right Pane: Horizontal Time-Row Guide Grid */
+#grid-pane {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 2.6vh 1.8vw 2.0vh 1.6vw;
+  padding: 1.0vh 1.5vw 1.0vh 1.2vw;
 }
-.ch-head {
+#grid-header {
+  height: 4.8vh;
+  display: flex;
+  align-items: center;
+  gap: 1.0vw;
+  border-bottom: 0.14vh solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 0.8vh;
+  flex-shrink: 0;
+}
+.gh-ch {
+  width: 24vw;
+  flex-shrink: 0;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 1.6vh;
-  flex-shrink: 0;
+  padding: 0 0.4vw;
 }
-#ch-cat-title {
-  font-size: 3.3vh;
+#gh-cat-name {
+  font-size: 2.35vh;
   font-weight: 900;
   color: #fff;
-  letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#ch-pos {
-  font-size: 1.95vh;
+#gh-pos {
+  font-size: 1.7vh;
   font-weight: 700;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  margin-left: 0.6vw;
   flex-shrink: 0;
-  margin-left: 1vw;
 }
+#gh-timeline {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+.tl-slot {
+  flex: 1;
+  font-size: 1.75vh;
+  font-weight: 800;
+  color: var(--muted);
+  padding-left: 0.7vw;
+  border-left: 0.14vh solid rgba(255, 255, 255, 0.14);
+  white-space: nowrap;
+}
+.tl-slot.now {
+  color: var(--live);
+  border-left-color: var(--live);
+  border-left-width: 0.24vh;
+}
+#guide-shell.style-overlay #gh-timeline { display: none; }
+#guide-shell.style-overlay .gh-ch { width: 100%; }
 
-#ch-list {
+#grid-rows {
   flex: 1;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 1.0vh;
+  gap: 0.75vh;
 }
 .ch-empty {
   padding: 5vh 2vw;
-  font-size: 2.4vh;
+  font-size: 2.3vh;
   font-weight: 600;
   color: var(--muted);
   text-align: center;
   line-height: 1.5;
 }
 
-.ch-card {
+/* Single Horizontal Guide Row (Channel Cell + Program Timeline Blocks) */
+.g-row {
   display: flex;
-  align-items: center;
-  gap: 1.15vw;
-  padding: 1.05vh 1.15vw;
-  height: 9.7vh;
-  border-radius: 1.35vh;
+  align-items: stretch;
+  gap: 1.0vw;
+  height: 8.6vh;
+  border-radius: 1.15vh;
+  padding: 0.45vh 0.5vw;
   background: var(--card);
-  border: 0.30vh solid transparent;
+  border: 0.28vh solid transparent;
   cursor: pointer;
   flex-shrink: 0;
 }
-.ch-card.playing {
+.g-row.playing {
   background: var(--card-active);
-  border-color: rgba(56, 163, 255, 0.5);
+  border-color: rgba(43, 227, 133, 0.55);
 }
-.ch-card.focused {
+.g-row.focused {
   background: var(--card-focus);
   border-color: #ffffff;
-  box-shadow: 0 0 0 0.28vh var(--glow), 0 0.8vh 2.0vh rgba(0, 0, 0, 0.48);
+  box-shadow: 0 0 0 0.24vh var(--glow);
 }
 
-/* Channel Icon / Logo Plate */
+.g-ch-cell {
+  width: 24vw;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8vw;
+  min-width: 0;
+}
+#guide-shell.style-overlay .g-ch-cell { width: 100%; }
+
 .ch-icon-box {
-  width: 5.8vw;
-  height: 7.2vh;
-  border-radius: 1.1vh;
-  background: rgba(255, 255, 255, 0.13);
-  border: 0.14vh solid rgba(255, 255, 255, 0.18);
+  width: 4.7vw;
+  height: 6.4vh;
+  border-radius: 0.9vh;
+  background: rgba(255, 255, 255, 0.14);
+  border: 0.12vh solid rgba(255, 255, 255, 0.18);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   flex-shrink: 0;
-  padding: 0.45vh 0.35vw;
+  padding: 0.35vh 0.3vw;
 }
 .ch-icon-img {
   width: 100%;
@@ -320,21 +515,8 @@ html, body {
   object-fit: contain;
   display: block;
 }
-.ch-badge-num {
-  font-size: 2.7vh;
-  font-weight: 900;
-  line-height: 1.0;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
-.ch-badge-net {
-  font-size: 1.35vh;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.92);
-  margin-top: 0.25vh;
-}
+.ch-badge-num { font-size: 2.2vh; font-weight: 900; line-height: 1.0; color: #fff; font-variant-numeric: tabular-nums; }
+.ch-badge-net { font-size: 1.2vh; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(255, 255, 255, 0.92); margin-top: 0.2vh; }
 .net-abc { background: linear-gradient(145deg, #1d4794, #0e224d); border-color: rgba(255, 206, 84, 0.55); }
 .net-nbc { background: linear-gradient(145deg, #0d7a88, #093e61); border-color: rgba(84, 224, 214, 0.55); }
 .net-cbs { background: linear-gradient(145deg, #1b60d9, #0b2d70); border-color: rgba(114, 178, 255, 0.55); }
@@ -343,31 +525,31 @@ html, body {
 .net-crt { background: linear-gradient(145deg, #157a5c, #0a3f30); border-color: rgba(82, 229, 176, 0.55); }
 .net-def { background: linear-gradient(145deg, #2d374c, #181e2b); border-color: rgba(255, 255, 255, 0.20); }
 
-.ch-body {
+.g-ch-info {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.35vh;
+  gap: 0.25vh;
 }
-.ch-top {
+.g-ch-top {
   display: flex;
   align-items: center;
-  gap: 0.65vw;
+  gap: 0.45vw;
 }
 .ch-num-pill {
-  font-size: 1.65vh;
+  font-size: 1.5vh;
   font-weight: 800;
   color: #cfe3ff;
-  background: rgba(56, 163, 255, 0.22);
-  border-radius: 0.55vh;
-  padding: 0.2vh 0.48vw;
+  background: rgba(56, 163, 255, 0.24);
+  border-radius: 0.5vh;
+  padding: 0.15vh 0.4vw;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
-.ch-name {
-  font-size: 2.55vh;
+.g-ch-name {
+  font-size: 2.15vh;
   font-weight: 800;
   color: #fff;
   white-space: nowrap;
@@ -375,194 +557,146 @@ html, body {
   text-overflow: ellipsis;
 }
 .ch-live-tag {
-  font-size: 1.4vh;
+  font-size: 1.25vh;
   font-weight: 900;
-  color: #052614;
+  color: #042412;
   background: var(--live);
-  border-radius: 0.5vh;
-  padding: 0.2vh 0.5vw;
-  letter-spacing: 0.05em;
+  border-radius: 0.45vh;
+  padding: 0.16vh 0.42vw;
   flex-shrink: 0;
 }
-.ch-fav-star {
-  font-size: 2.1vh;
-  color: var(--gold);
-  flex-shrink: 0;
-}
-.ch-show {
-  font-size: 1.9vh;
+.ch-fav-star { font-size: 1.85vh; color: var(--gold); flex-shrink: 0; }
+.g-ch-sub {
+  font-size: 1.65vh;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ch-time-row {
-  display: flex;
-  align-items: center;
-  gap: 0.7vw;
-}
-.ch-prog-track {
+
+/* Horizontal Program Grid Cells on the Right */
+.g-prog-strip {
   flex: 1;
-  height: 0.55vh;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  min-width: 0;
+  display: flex;
+  gap: 0.4vw;
   overflow: hidden;
 }
-.ch-prog-fill {
+#guide-shell.style-overlay .g-prog-strip { display: none; }
+
+.p-cell {
   height: 100%;
-  background: var(--accent);
-  border-radius: 999px;
+  min-width: 0;
+  border-radius: 0.85vh;
+  background: var(--prog-bg);
+  border: 0.12vh solid rgba(255, 255, 255, 0.10);
+  padding: 0.7vh 0.85vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25vh;
+  overflow: hidden;
 }
-.ch-time-txt {
-  font-size: 1.5vh;
-  font-weight: 600;
-  color: var(--dim);
+.p-cell.now {
+  background: var(--prog-now);
+  border-color: rgba(56, 163, 255, 0.38);
+}
+.g-row.focused .p-cell.now {
+  background: rgba(56, 163, 255, 0.30);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.p-title {
+  font-size: 1.95vh;
+  font-weight: 700;
+  color: #fff;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-time {
+  font-size: 1.45vh;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
 
-.guide-foot {
-  margin-top: 1.2vh;
-  padding-top: 1.1vh;
-  border-top: 0.14vh solid rgba(255, 255, 255, 0.13);
+#guide-foot {
+  height: 4.0vh;
+  margin-top: 0.8vh;
+  padding-top: 0.7vh;
+  border-top: 0.14vh solid rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 1.75vh;
+  font-size: 1.65vh;
   font-weight: 600;
   color: var(--muted);
   flex-shrink: 0;
   gap: 0.8vw;
+  white-space: nowrap;
 }
 .k-badge {
   display: inline-block;
-  padding: 0.2vh 0.5vw;
-  border-radius: 0.55vh;
+  padding: 0.18vh 0.48vw;
+  border-radius: 0.5vh;
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
   font-weight: 800;
-  font-size: 1.6vh;
-  margin-right: 0.35vw;
+  font-size: 1.5vh;
+  margin-right: 0.32vw;
 }
 
-/* ── Right Slide-In Details & Actions Drawer (press RIGHT on a channel) */
+/* ── Right Slide-In Details & Options Drawer (press RIGHT on a channel) */
 #details {
   position: fixed;
   top: 0; right: 0; bottom: 0;
-  width: 31vw;
-  background: rgba(8, 13, 23, 0.97);
-  border-left: 0.2vh solid rgba(255, 255, 255, 0.18);
-  padding: 3.2vh 2.0vw 2.4vh 2.0vw;
+  width: 32vw;
+  background: rgba(7, 11, 20, 0.98);
+  border-left: 0.2vh solid rgba(255, 255, 255, 0.20);
+  padding: 2.8vh 1.8vw 2.2vh 1.8vw;
   display: flex;
   flex-direction: column;
-  gap: 1.6vh;
-  transform: translateX(34vw);
+  gap: 1.4vh;
+  transform: translateX(35vw);
   opacity: 0;
-  transition: transform 0.2s ease, opacity 0.18s ease;
-  z-index: 60;
+  transition: transform 0.18s ease, opacity 0.16s ease;
+  z-index: 70;
   pointer-events: none;
 }
-#details.open {
-  transform: translateX(0);
-  opacity: 1;
-  pointer-events: auto;
-}
-.det-head {
-  display: flex;
-  align-items: center;
-  gap: 1.1vw;
-}
-#det-icon-box {
-  width: 6.4vw;
-  height: 7.8vh;
-}
-.det-title {
-  font-size: 2.7vh;
-  font-weight: 900;
-  color: #fff;
-  line-height: 1.15;
-}
-.det-cats {
-  font-size: 1.7vh;
-  font-weight: 600;
-  color: var(--accent);
-  margin-top: 0.35vh;
-}
+#details.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+.det-head { display: flex; align-items: center; gap: 1.0vw; }
+#det-icon-box { width: 5.8vw; height: 7.2vh; }
+.det-title { font-size: 2.5vh; font-weight: 900; color: #fff; line-height: 1.15; }
+.det-cats { font-size: 1.65vh; font-weight: 600; color: var(--accent); margin-top: 0.3vh; }
 .det-epg-box {
   background: rgba(255, 255, 255, 0.06);
-  border: 0.14vh solid rgba(255, 255, 255, 0.10);
-  border-radius: 1.4vh;
-  padding: 1.6vh 1.3vw;
-  display: flex;
-  flex-direction: column;
-  gap: 0.8vh;
-}
-.det-lbl {
-  font-size: 1.5vh;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-}
-#det-now-title {
-  font-size: 2.35vh;
-  font-weight: 800;
-  color: #fff;
-  line-height: 1.2;
-}
-#det-now-time {
-  font-size: 1.75vh;
-  font-weight: 600;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-#det-now-desc {
-  font-size: 1.75vh;
-  color: var(--muted);
-  line-height: 1.35;
-  max-height: 9.8vh;
-  overflow: hidden;
-}
-#det-upcoming {
-  flex: 1;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 0.7vh;
-}
-.up-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.8vw;
-  font-size: 1.75vh;
-  color: var(--muted);
-}
-.up-t {
-  font-weight: 800;
-  color: #dce7f8;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.up-n {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#det-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 1.0vh;
-  margin-top: auto;
-}
-.det-btn {
-  padding: 1.45vh 1.2vw;
+  border: 0.12vh solid rgba(255, 255, 255, 0.10);
   border-radius: 1.2vh;
+  padding: 1.4vh 1.2vw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6vh;
+}
+.det-lbl { font-size: 1.45vh; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+#det-now-title { font-size: 2.2vh; font-weight: 800; color: #fff; }
+#det-now-time { font-size: 1.65vh; font-weight: 600; color: var(--muted); }
+#det-now-desc { font-size: 1.65vh; color: var(--muted); line-height: 1.32; max-height: 8.8vh; overflow: hidden; }
+#det-upcoming { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 0.6vh; }
+.up-row { display: flex; align-items: baseline; gap: 0.7vw; font-size: 1.65vh; color: var(--muted); }
+.up-t { font-weight: 800; color: #dce7f8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.up-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#det-actions { display: flex; flex-direction: column; gap: 0.85vh; margin-top: auto; }
+.det-btn {
+  padding: 1.25vh 1.1vw;
+  border-radius: 1.05vh;
   background: rgba(255, 255, 255, 0.09);
-  border: 0.3vh solid transparent;
+  border: 0.28vh solid transparent;
   color: #fff;
-  font-size: 2.1vh;
+  font-size: 1.95vh;
   font-weight: 800;
   text-align: left;
   cursor: pointer;
@@ -570,64 +704,47 @@ html, body {
 .det-btn.focused {
   background: var(--card-focus);
   border-color: #ffffff;
-  box-shadow: 0 0 0 0.26vh var(--glow);
+  box-shadow: 0 0 0 0.24vh var(--glow);
 }
 
-/* ── On-Screen Search Modal (D-Pad Keyboard + Live Results) ─────────── */
+/* ── Full Searchable TV Guide Modal (Channels + Live & Upcoming Shows) */
 #search-modal {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(5, 8, 15, 0.96);
+  background: rgba(5, 8, 15, 0.97);
   display: none;
   flex-direction: row;
-  padding: 4vh 3.5vw;
-  gap: 3vw;
+  padding: 3.4vh 3.0vw;
+  gap: 2.6vw;
   z-index: 80;
 }
 #search-modal.open { display: flex; }
-
-.srch-left {
-  width: 44vw;
-  display: flex;
-  flex-direction: column;
-  gap: 2vh;
-}
-.srch-title {
-  font-size: 3.4vh;
-  font-weight: 900;
-  color: #fff;
-}
+.srch-left { width: 42vw; display: flex; flex-direction: column; gap: 1.8vh; }
+.srch-title { font-size: 3.2vh; font-weight: 900; color: #fff; }
+.srch-sub { font-size: 1.8vh; color: var(--muted); margin-top: -1.0vh; }
 #srch-box {
-  padding: 1.8vh 1.6vw;
-  border-radius: 1.4vh;
+  padding: 1.6vh 1.4vw;
+  border-radius: 1.3vh;
   background: rgba(255, 255, 255, 0.08);
   border: 0.24vh solid var(--accent);
-  font-size: 3.2vh;
+  font-size: 3.0vh;
   font-weight: 800;
   color: #fff;
-  min-height: 7.8vh;
+  min-height: 7.4vh;
   display: flex;
   align-items: center;
 }
-#srch-box.empty { color: var(--dim); font-weight: 600; }
-
-#kb-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 1.0vh;
-}
-.kb-row {
-  display: flex;
-  gap: 0.65vw;
-}
+#srch-box.empty { color: var(--dim); font-weight: 600; font-size: 2.3vh; }
+#kb-grid { display: flex; flex-direction: column; gap: 0.9vh; }
+.kb-row { display: flex; gap: 0.55vw; }
 .kb-key {
   flex: 1;
-  height: 7.0vh;
-  border-radius: 1.0vh;
+  height: 6.8vh;
+  border-radius: 0.95vh;
   background: rgba(255, 255, 255, 0.09);
-  border: 0.28vh solid transparent;
+  border: 0.26vh solid transparent;
   color: #fff;
-  font-size: 2.4vh;
+  font-size: 2.3vh;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -638,34 +755,63 @@ html, body {
 .kb-key.focused {
   background: var(--card-focus);
   border-color: #ffffff;
-  box-shadow: 0 0 0 0.26vh var(--glow);
+  box-shadow: 0 0 0 0.24vh var(--glow);
 }
-
-.srch-right {
-  flex: 1;
-  min-width: 0;
+.srch-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.2vh; }
+#srch-meta { font-size: 2.3vh; font-weight: 800; color: var(--muted); }
+#srch-results { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 0.9vh; }
+.s-card {
   display: flex;
-  flex-direction: column;
-  gap: 1.4vh;
+  align-items: center;
+  gap: 1.0vw;
+  padding: 1.0vh 1.1vw;
+  height: 10.0vh;
+  border-radius: 1.2vh;
+  background: var(--card);
+  border: 0.28vh solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
 }
-#srch-meta {
-  font-size: 2.4vh;
-  font-weight: 800;
-  color: var(--muted);
+.s-card.focused {
+  background: var(--card-focus);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 0.24vh var(--glow);
 }
-#srch-results {
-  flex: 1;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 1.0vh;
+.s-badge {
+  font-size: 1.45vh;
+  font-weight: 900;
+  padding: 0.22vh 0.55vw;
+  border-radius: 0.55vh;
+  flex-shrink: 0;
+  text-transform: uppercase;
 }
+.s-badge.now { background: var(--live); color: #052614; }
+.s-badge.later { background: rgba(56, 163, 255, 0.28); color: #dcecff; }
+.s-badge.ch { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
-/* ── Bottom Fullscreen OSD Banner ───────────────────────────────────── */
+/* ── Fullscreen OSD Banner & Top-Right Clock ────────────────────────── */
+#fs-top {
+  position: fixed;
+  top: 2.6vh; right: 2.4vw;
+  display: flex;
+  align-items: center;
+  gap: 1.0vw;
+  padding: 1.0vh 1.5vw;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.88);
+  border: 0.14vh solid rgba(255, 255, 255, 0.16);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 40;
+  pointer-events: none;
+}
+#fs-top.show { opacity: 1; }
+#fs-clock { font-size: 2.2vh; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; padding-left: 0.9vw; border-left: 0.14vh solid rgba(255, 255, 255, 0.2); }
+
 #osd {
   position: fixed;
   left: 0; right: 0; bottom: 0;
-  padding: 7vh 3.5vw 3.5vh 3.5vw;
+  padding: 7vh 3.5vw 3.2vh 3.5vw;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(5, 8, 14, 0.88) 36%, rgba(5, 8, 14, 0.97) 100%);
   opacity: 0;
   transform: translateY(2vh);
@@ -674,73 +820,22 @@ html, body {
   z-index: 45;
 }
 #osd.show { opacity: 1; transform: translateY(0); }
-.osd-row { display: flex; align-items: center; gap: 1.8vw; }
-#osd-icon-box { width: 7.4vw; height: 9.2vh; }
+.osd-row { display: flex; align-items: center; gap: 1.6vw; }
+#osd-icon-box { width: 7.0vw; height: 8.8vh; }
 .osd-main { flex: 1; min-width: 0; }
-.osd-top { display: flex; align-items: baseline; gap: 1.2vw; }
-#osd-name {
-  font-size: 4.2vh;
-  font-weight: 900;
-  color: #fff;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#osd-cat {
-  font-size: 1.95vh;
-  font-weight: 700;
-  color: var(--accent);
-  white-space: nowrap;
-}
-#osd-engine {
-  font-size: 1.8vh;
-  font-weight: 700;
-  color: var(--dim);
-  text-transform: uppercase;
-  margin-left: auto;
-  white-space: nowrap;
-}
-#osd-show {
-  font-size: 2.9vh;
-  font-weight: 700;
-  color: #eef4ff;
-  margin-top: 0.4vh;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#osd-desc {
-  font-size: 1.95vh;
-  color: var(--muted);
-  margin-top: 0.3vh;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.osd-meta { display: flex; align-items: center; gap: 1.6vw; margin-top: 0.9vh; }
-#osd-prog-wrap {
-  width: 24vw;
-  height: 0.8vh;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-  overflow: hidden;
-  display: none;
-}
+.osd-top { display: flex; align-items: baseline; gap: 1.1vw; }
+#osd-name { font-size: 4.0vh; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#osd-cat { font-size: 1.9vh; font-weight: 700; color: var(--accent); white-space: nowrap; }
+#osd-engine { font-size: 1.75vh; font-weight: 700; color: var(--dim); text-transform: uppercase; margin-left: auto; white-space: nowrap; }
+#osd-show { font-size: 2.8vh; font-weight: 700; color: #eef4ff; margin-top: 0.35vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#osd-desc { font-size: 1.85vh; color: var(--muted); margin-top: 0.25vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osd-meta { display: flex; align-items: center; gap: 1.4vw; margin-top: 0.8vh; }
+#osd-prog-wrap { width: 22vw; height: 0.75vh; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; display: none; }
 #osd-prog-fill { height: 100%; background: var(--accent); }
-#osd-time { font-size: 2.0vh; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-#osd-next {
-  font-size: 2.1vh;
-  font-weight: 600;
-  color: #d6e2f5;
-  margin-left: auto;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 44vw;
-}
+#osd-time { font-size: 1.9vh; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+#osd-next { font-size: 2.0vh; font-weight: 600; color: #d6e2f5; margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw; }
 
-/* ── Loader, Toast, Number HUD ──────────────────────────────────────── */
+/* ── Fullscreen Loader, Toast, Number HUD ───────────────────────────── */
 #loader {
   position: fixed;
   top: 50%; left: 50%;
@@ -748,36 +843,28 @@ html, body {
   display: none;
   flex-direction: column;
   align-items: center;
-  gap: 1.8vh;
-  padding: 3.0vh 3.2vw;
-  border-radius: 2vh;
+  gap: 1.6vh;
+  padding: 2.8vh 3.0vw;
+  border-radius: 1.8vh;
   background: rgba(8, 12, 20, 0.92);
-  border: 0.18vh solid rgba(255, 255, 255, 0.18);
+  border: 0.16vh solid rgba(255, 255, 255, 0.18);
   z-index: 95;
   pointer-events: none;
 }
 #loader.show { display: flex; }
-.spin {
-  width: 5.2vh;
-  height: 5.2vh;
-  border: 0.52vh solid rgba(255, 255, 255, 0.16);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.75s linear infinite;
-}
+.spin { width: 4.8vh; height: 4.8vh; border: 0.48vh solid rgba(255, 255, 255, 0.16); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-#loader-txt { font-size: 2.5vh; font-weight: 700; color: #fff; }
+#loader-txt { font-size: 2.3vh; font-weight: 700; color: #fff; }
 
 #toast {
   position: fixed;
-  top: 3.2vh;
-  left: 50%;
+  top: 3.0vh; left: 50%;
   transform: translateX(-50%) translateY(-1.5vh);
-  padding: 1.4vh 2.2vw;
+  padding: 1.3vh 2.1vw;
   border-radius: 999px;
   background: rgba(10, 16, 28, 0.97);
   border: 0.2vh solid rgba(255, 255, 255, 0.24);
-  font-size: 2.4vh;
+  font-size: 2.25vh;
   font-weight: 700;
   color: #fff;
   opacity: 0;
@@ -790,14 +877,13 @@ html, body {
 
 #num-hud {
   position: fixed;
-  top: 4vh;
-  left: 50%;
+  top: 4vh; left: 50%;
   transform: translateX(-50%);
-  padding: 1.5vh 2.8vw;
-  border-radius: 1.5vh;
+  padding: 1.4vh 2.6vw;
+  border-radius: 1.4vh;
   background: rgba(8, 12, 20, 0.95);
-  border: 0.26vh solid var(--accent);
-  font-size: 5.0vh;
+  border: 0.24vh solid var(--accent);
+  font-size: 4.8vh;
   font-weight: 900;
   color: #fff;
   opacity: 0;
@@ -810,42 +896,82 @@ html, body {
 </head>
 <body tabindex="0">
 <div id="stage">
-  <video id="tv" class="fit-cover" autoplay playsinline tabindex="-1"></video>
+  <!-- Single Live Video Element (moves smoothly between Top-Left PiP and 100vw Fullscreen) -->
+  <video id="tv" class="fit-cover pip" autoplay playsinline tabindex="-1"></video>
 
-  <!-- Top-Right Live Status + Clock -->
-  <div id="top-bar" class="show">
-    <div class="live-pill">
-      <div class="live-dot" id="live-dot"></div>
-      <span id="live-txt">Ready</span>
+  <!-- PiP Box Frame & Mini Status -->
+  <div id="pip-overlay" class="show">
+    <div class="pip-top-row">
+      <div class="pip-pill">
+        <span class="pip-dot" id="pip-dot"></span>
+        <span id="pip-ch-lbl">Ready</span>
+      </div>
+      <div class="pip-pill" id="pip-eng-pill" style="display:none;"></div>
     </div>
-    <div id="clock">--:--</div>
+    <div id="pip-center-msg"></div>
+    <div id="pip-bottom-hint">OK ×2 for Fullscreen</div>
   </div>
 
-  <!-- Two-Pane Guide Drawer -->
-  <div id="guide">
-    <aside id="cat-pane">
-      <div class="brand">
-        <div class="brand-mark">TV</div>
-        <div>
-          <div class="brand-title">Live TV</div>
-          <div class="brand-sub" id="brand-sub">Loading…</div>
+  <!-- Fullscreen Top-Right Pill -->
+  <div id="fs-top">
+    <span class="pip-dot" id="fs-dot"></span>
+    <span id="fs-txt" style="font-size:1.9vh;font-weight:800;color:var(--muted);text-transform:uppercase;">LIVE</span>
+    <span id="fs-clock">--:--</span>
+  </div>
+
+  <!-- Main TiviMate-Style PiP + Grid Guide Shell -->
+  <div id="guide-shell">
+    <!-- Top Banner: PiP Video sits at left, Focused Channel & Show Info Hero on right -->
+    <header id="hero-bar">
+      <div id="hero-content">
+        <div class="hero-top">
+          <div class="ch-icon-box" id="hero-icon-box"></div>
+          <div class="hero-titles">
+            <div class="hero-ch-row">
+              <div id="hero-ch-name">Baltimore Live TV</div>
+              <div id="hero-cat-pill">Baltimore</div>
+            </div>
+            <div id="hero-show-title">Loading guide…</div>
+          </div>
+          <div id="hero-clock-box">
+            <div id="hero-clock">--:--</div>
+            <div id="hero-action-pill">OK: Preview</div>
+          </div>
         </div>
+        <div class="hero-prog-row">
+          <div id="hero-prog-track"><div id="hero-prog-fill" style="width:0%"></div></div>
+          <div id="hero-time"></div>
+          <div id="hero-next"></div>
+        </div>
+        <div id="hero-desc"></div>
       </div>
-      <div id="cat-list"></div>
-      <div id="cat-scroll-hint"></div>
-    </aside>
+    </header>
 
-    <section id="ch-pane">
-      <div class="ch-head">
-        <div id="ch-cat-title">Baltimore</div>
-        <div id="ch-pos"></div>
-      </div>
-      <div id="ch-list"></div>
-      <div class="guide-foot" id="guide-foot"></div>
-    </section>
+    <!-- Bottom Area: Categories on Left, Horizontal Time-Row Guide on Right -->
+    <div id="guide-body">
+      <aside id="cat-pane">
+        <div class="rail-head">
+          <div class="rail-title">Categories</div>
+          <div id="rail-meta"></div>
+        </div>
+        <div id="cat-list"></div>
+      </aside>
+
+      <section id="grid-pane">
+        <div id="grid-header">
+          <div class="gh-ch">
+            <div id="gh-cat-name">Baltimore</div>
+            <div id="gh-pos"></div>
+          </div>
+          <div id="gh-timeline"></div>
+        </div>
+        <div id="grid-rows"></div>
+        <div id="guide-foot"></div>
+      </section>
+    </div>
   </div>
 
-  <!-- Right Slide-In Details & Actions Panel -->
+  <!-- Right Slide-In Channel Options & Full Schedule Panel -->
   <aside id="details">
     <div class="det-head">
       <div class="ch-icon-box" id="det-icon-box"></div>
@@ -862,28 +988,30 @@ html, body {
     </div>
     <div id="det-upcoming"></div>
     <div id="det-actions">
-      <div class="det-btn" id="det-btn-0">▶ Watch Channel</div>
-      <div class="det-btn" id="det-btn-1">★ Add to Favorites</div>
-      <div class="det-btn" id="det-btn-2">Screen: Fill</div>
-      <div class="det-btn" id="det-btn-3">↻ Refresh Channels &amp; EPG</div>
+      <div class="det-btn" id="det-btn-0">▶ Watch Fullscreen</div>
+      <div class="det-btn" id="det-btn-1">☆ Add to Favorites</div>
+      <div class="det-btn" id="det-btn-2">Guide Style: PiP Grid</div>
+      <div class="det-btn" id="det-btn-3">Screen: Fill</div>
+      <div class="det-btn" id="det-btn-4">↻ Refresh Channels &amp; EPG</div>
     </div>
   </aside>
 
-  <!-- On-Screen TV Search Modal -->
+  <!-- Full Searchable TV Guide Modal (Channels + Live & Upcoming Shows) -->
   <div id="search-modal">
     <div class="srch-left">
-      <div class="srch-title">Search Channels &amp; Shows</div>
-      <div id="srch-box" class="empty">Type a channel, category, or show…</div>
+      <div class="srch-title">Search TV Guide</div>
+      <div class="srch-sub">Search channels, categories, or live &amp; upcoming shows (e.g. NFL, NEWS, MOVIES, NOTICIAS)</div>
+      <div id="srch-box" class="empty">Type to search 1,500 channels &amp; EPG…</div>
       <div id="kb-grid"></div>
-      <div style="font-size:1.85vh;color:var(--muted);margin-top:auto;">
+      <div style="font-size:1.75vh;color:var(--muted);margin-top:auto;">
         <span class="k-badge">▲▼◀▶</span>Move &nbsp;
         <span class="k-badge">OK</span>Type &nbsp;
-        <span class="k-badge">▶</span>Jump to Results &nbsp;
+        <span class="k-badge">▶</span>Results &nbsp;
         <span class="k-badge">BACK</span>Close
       </div>
     </div>
     <div class="srch-right">
-      <div id="srch-meta">0 matches</div>
+      <div id="srch-meta">Popular &amp; Baltimore</div>
       <div id="srch-results"></div>
     </div>
   </div>
@@ -921,11 +1049,13 @@ html, body {
 <script>
 'use strict';
 
-var APP_VERSION = 'v1.1.0';
+var APP_VERSION = 'v1.2.0';
 var SERVER_BASE = 'http://10.1.10.162:8080';
 var CATALOG_URL = SERVER_BASE + '/catalog.json';
 var EPG_URL     = SERVER_BASE + '/epg.json';
 var EPG_CH_URL  = SERVER_BASE + '/epg/channel?id=';
+var SEARCH_URL  = SERVER_BASE + '/search?q=';
+var PROXY_URL   = SERVER_BASE + '/hls?u=';
 
 var FALLBACK_CATALOG = {
   categories: [{ name: 'Baltimore', count: 6 }],
@@ -954,9 +1084,10 @@ var KB_ROWS = [
   ['9','SPACE','BKSP','CLEAR','RESULTS']
 ];
 
-var CAT_WINDOW = 10;
-var CH_WINDOW  = 7;
+var CAT_WINDOW  = 8;
+var CH_WINDOW   = 6;
 var SRCH_WINDOW = 7;
+var GRID_SPAN_SEC = 7200; // 2-hour horizontal EPG window
 
 function $(id) { return document.getElementById(id); }
 
@@ -1065,7 +1196,7 @@ function fetchText(url, timeoutMs) {
   return new Promise(function(resolve, reject) {
     var xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
-    xhr.timeout = timeoutMs || 6000;
+    xhr.timeout = timeoutMs || 6500;
     xhr.onload = function() {
       if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
       else reject(new Error('HTTP ' + xhr.status));
@@ -1076,14 +1207,14 @@ function fetchText(url, timeoutMs) {
   });
 }
 
-/* ── Dual-Engine Player + 12s Watchdog ──────────────────────────────── */
+/* ── Smart 3-Stage Self-Healing HLS Player (Direct + Mac LAN Proxy!) ── */
 var Player = {
   el: null,
   hls: null,
-  mode: 'idle',
-  currentUrl: '',
-  triedFallback: false,
-  retryTimer: null,
+  rawUrl: '',
+  stages: [],
+  stageIdx: 0,
+  currentLabel: '',
   watchdogTimer: null,
   cb: {},
 
@@ -1093,6 +1224,18 @@ var Player = {
       typeof webapis !== 'undefined';
   },
 
+  /* Hosts known to fail direct on 2021 Tizen (302 no-CORS redirects, ZeroSSL/Google WE1/YR2 certs, raw IP) */
+  preferProxyFirst: function(url) {
+    var u = (url || '').toLowerCase();
+    return u.indexOf('jmp2.uk') !== -1 ||
+      u.indexOf('uptv-') !== -1 ||
+      u.indexOf('bozztv.com') !== -1 ||
+      u.indexOf('telvue.com') !== -1 ||
+      u.indexOf('30a-tv.com') !== -1 ||
+      u.indexOf('http://23.') === 0 ||
+      u.indexOf('http://138.') === 0;
+  },
+
   init: function(videoEl, callbacks) {
     var self = this;
     this.el = videoEl;
@@ -1100,47 +1243,80 @@ var Player = {
 
     var markPlaying = function() {
       clearTimeout(self.watchdogTimer);
-      if (self.currentUrl && self.cb.onPlaying) self.cb.onPlaying(self.mode);
+      if (self.rawUrl && self.cb.onPlaying) self.cb.onPlaying(self.currentLabel);
     };
     videoEl.addEventListener('playing', markPlaying);
     videoEl.addEventListener('canplay', markPlaying);
     videoEl.addEventListener('waiting', function() {
-      if (self.currentUrl && self.cb.onBuffering) self.cb.onBuffering();
+      if (self.rawUrl && self.cb.onBuffering) self.cb.onBuffering();
     });
     videoEl.addEventListener('error', function() {
-      if (!self.currentUrl) return;
+      if (!self.rawUrl) return;
       var code = (videoEl.error && videoEl.error.code) ? videoEl.error.code : 0;
-      self._handleFailure('Media ' + code);
+      self._advance('Media ' + code);
     });
   },
 
   load: function(url) {
-    var self = this;
     this._cleanup();
-    this.currentUrl = url;
-    this.triedFallback = false;
+    this.rawUrl = url;
+    var proxied = PROXY_URL + encodeURIComponent(url);
+    var tz = this.isTizen();
+    var canNativeDesktop = !tz && this.el.canPlayType && this.el.canPlayType('application/vnd.apple.mpegurl');
+    var hasHls = (typeof Hls !== 'undefined' && Hls.isSupported());
 
-    this.watchdogTimer = setTimeout(function() {
-      if (self.currentUrl === url) {
-        self._handleFailure('Timed out');
-      }
-    }, 12000);
-
-    if (this.isTizen()) {
-      this._startNative(url);
-    } else if (this.el.canPlayType && this.el.canPlayType('application/vnd.apple.mpegurl')) {
-      this._startNative(url);
-    } else if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-      this._startHlsJs(url);
+    var list = [];
+    if (this.preferProxyFirst(url)) {
+      if (tz || canNativeDesktop) list.push({ engine: 'native', url: proxied, label: 'Proxy' });
+      if (hasHls) list.push({ engine: 'hls', url: proxied, label: 'Proxy HLS' });
+      if (tz || canNativeDesktop) list.push({ engine: 'native', url: url, label: 'Direct' });
     } else {
-      this._startNative(url);
+      if (tz || canNativeDesktop) list.push({ engine: 'native', url: url, label: 'Direct' });
+      if (tz || canNativeDesktop) list.push({ engine: 'native', url: proxied, label: 'Proxy' });
+      if (hasHls) list.push({ engine: 'hls', url: proxied, label: 'Proxy HLS' });
     }
+    if (!list.length) list.push({ engine: 'native', url: proxied, label: 'Proxy' });
+
+    this.stages = list;
+    this.stageIdx = 0;
+    this._runStage();
+  },
+
+  _runStage: function() {
+    var self = this;
+    var st = this.stages[this.stageIdx];
+    if (!st) return;
+    this._cleanupMediaOnly();
+    this.currentLabel = st.label;
+
+    var curRaw = this.rawUrl;
+    clearTimeout(this.watchdogTimer);
+    this.watchdogTimer = setTimeout(function() {
+      if (self.rawUrl === curRaw) self._advance('Timeout');
+    }, 9000);
+
+    if (st.engine === 'hls') {
+      this._startHlsJs(st.url);
+    } else {
+      this._startNative(st.url);
+    }
+  },
+
+  _advance: function(reason) {
+    clearTimeout(this.watchdogTimer);
+    if (this.stageIdx + 1 < this.stages.length) {
+      this.stageIdx++;
+      var next = this.stages[this.stageIdx];
+      if (this.cb.onStatus) this.cb.onStatus('Trying ' + next.label + '…');
+      this._runStage();
+      return;
+    }
+    if (this.cb.onError) this.cb.onError(reason);
   },
 
   _startNative: function(url) {
     var self = this;
     var v = this.el;
-    this.mode = 'native';
     v.muted = false;
     v.src = url;
     v.load();
@@ -1159,13 +1335,14 @@ var Player = {
   _startHlsJs: function(url) {
     var self = this;
     var v = this.el;
-    this.mode = 'hls.js';
     try {
       this.hls = new Hls({
         enableWorker: false,
         lowLatencyMode: false,
-        maxBufferLength: 30,
-        backBufferLength: 15
+        maxBufferLength: 24,
+        backBufferLength: 12,
+        manifestLoadingTimeOut: 8000,
+        levelLoadingTimeOut: 8000
       });
       this.hls.loadSource(url);
       this.hls.attachMedia(v);
@@ -1183,40 +1360,12 @@ var Player = {
       });
       this.hls.on(Hls.Events.ERROR, function(_ev, data) {
         if (data && data.fatal) {
-          self._handleFailure('HLS ' + (data.details || data.type || 'error'));
+          self._advance('HLS ' + (data.details || data.type || 'err'));
         }
       });
     } catch (e) {
-      this._handleFailure('HLS init');
+      this._advance('HLS init');
     }
-  },
-
-  _handleFailure: function(reason) {
-    var self = this;
-    var url = this.currentUrl;
-    if (!url) return;
-    clearTimeout(this.watchdogTimer);
-
-    if (!this.triedFallback) {
-      this.triedFallback = true;
-      this.watchdogTimer = setTimeout(function() {
-        if (self.currentUrl === url && self.cb.onError) self.cb.onError('Stream timed out');
-      }, 10000);
-      if (this.mode === 'native' && typeof Hls !== 'undefined' && Hls.isSupported()) {
-        this._cleanupMediaOnly();
-        if (this.cb.onStatus) this.cb.onStatus('Switching to HLS.js…');
-        this._startHlsJs(url);
-        return;
-      }
-      if (this.mode === 'hls.js') {
-        this._cleanupMediaOnly();
-        if (this.cb.onStatus) this.cb.onStatus('Switching to native…');
-        this._startNative(url);
-        return;
-      }
-    }
-
-    if (this.cb.onError) this.cb.onError(reason);
   },
 
   togglePause: function() {
@@ -1241,9 +1390,10 @@ var Player = {
   },
 
   _cleanup: function() {
-    clearTimeout(this.retryTimer);
     clearTimeout(this.watchdogTimer);
-    this.currentUrl = '';
+    this.rawUrl = '';
+    this.stages = [];
+    this.stageIdx = 0;
     this._cleanupMediaOnly();
   }
 };
@@ -1253,13 +1403,14 @@ var App = {
   allChannels: [],
   byId: {},
   rawCategories: [],
-  catEntries: [],     // [{ key, label, count, kind }]
-  epg: {},            // { epgId: { now, next } }
+  catEntries: [],
+  epg: {},
 
-  // UI Mode: 'guide' | 'details' | 'search' | 'fullscreen'
+  // Mode: 'guide' | 'details' | 'search' | 'fullscreen'
   mode: 'guide',
+  guideStyle: 'grid',   // 'grid' (TiviMate PiP + horizontal rows) | 'overlay'
   guideCol: 'channels', // 'cats' | 'channels'
-  catIdx: 1,            // 0=Search, 1=Baltimore
+  catIdx: 1,
   chIdx: 0,
   detIdx: 0,
   detChannel: null,
@@ -1267,11 +1418,12 @@ var App = {
 
   // Search state
   srchQuery: '',
-  srchArea: 'kb',     // 'kb' | 'results'
+  srchArea: 'kb',
   kbRow: 0,
   kbCol: 0,
   srchResults: [],
   srchResIdx: 0,
+  srchDebounce: null,
 
   active: null,
   fitIdx: 0,
@@ -1284,7 +1436,7 @@ var App = {
     var self = this;
     this._ensureFocus();
     this._registerKeys();
-    this._loadFitMode();
+    this._loadPrefs();
     this._bindEvents();
     this._startClock();
 
@@ -1293,18 +1445,23 @@ var App = {
       '&dpr=' + (window.devicePixelRatio || 1));
 
     Player.init($('tv'), {
-      onPlaying: function(m) {
+      onPlaying: function(lbl) {
         self._hideLoader();
-        self._setStatus('LIVE', 'on');
-        $('osd-engine').textContent = m === 'native' ? 'Native HLS' : 'HLS.js';
+        self._setStreamState('LIVE', 'on', lbl);
       },
-      onBuffering: function() { self._setStatus('Buffering', 'off'); },
-      onStatus: function(msg) { self._showLoader(msg); },
-      onMutedAutoplay: function() { self.toast('Press OK to unmute'); },
+      onBuffering: function() {
+        self._setStreamState('Buffering…', 'off', '');
+      },
+      onStatus: function(msg) {
+        self._showTuningMsg(msg);
+      },
+      onMutedAutoplay: function() {
+        self.toast('Press OK to unmute');
+      },
       onError: function(reason) {
         self._hideLoader();
-        self._setStatus('Unavailable', 'err');
-        self.toast('Stream unavailable (' + reason + ') — pick another channel');
+        self._setStreamState('Unavailable', 'err', reason);
+        self.toast('Stream failed (' + reason + ') — try another channel');
       }
     });
 
@@ -1333,29 +1490,42 @@ var App = {
     }
   },
 
-  _loadFitMode: function() {
-    var saved = Store.get('btv_fit_idx', 0);
-    if (typeof saved === 'number' && saved >= 0 && saved < FIT_MODES.length) this.fitIdx = saved;
-    this._applyFitMode(false);
+  _loadPrefs: function() {
+    var savedFit = Store.get('btv_fit_idx', 0);
+    if (typeof savedFit === 'number' && savedFit >= 0 && savedFit < FIT_MODES.length) this.fitIdx = savedFit;
+    var savedStyle = Store.get('btv_guide_style', 'grid');
+    this.guideStyle = (savedStyle === 'overlay') ? 'overlay' : 'grid';
+    this._applyVideoClasses();
   },
 
-  _applyFitMode: function(notify) {
+  _applyVideoClasses: function() {
     var m = FIT_MODES[this.fitIdx] || FIT_MODES[0];
-    $('tv').className = 'fit-' + m.id;
-    $('det-btn-2').textContent = m.label;
-    Store.set('btv_fit_idx', this.fitIdx);
-    if (notify) this.toast(m.label);
+    var isPip = (this.mode !== 'fullscreen' && this.mode !== 'search' && this.guideStyle === 'grid');
+    $('tv').className = 'fit-' + m.id + (isPip ? ' pip' : '');
+    $('pip-overlay').classList.toggle('show', isPip);
+    $('guide-shell').classList.toggle('style-overlay', this.guideStyle === 'overlay');
+    $('guide-shell').classList.toggle('hidden', this.mode === 'fullscreen' || this.mode === 'search');
   },
 
   _cycleFitMode: function() {
     this.fitIdx = (this.fitIdx + 1) % FIT_MODES.length;
-    this._applyFitMode(true);
+    Store.set('btv_fit_idx', this.fitIdx);
+    this._applyVideoClasses();
+    this.toast((FIT_MODES[this.fitIdx] || FIT_MODES[0]).label);
+  },
+
+  _toggleGuideStyle: function() {
+    this.guideStyle = (this.guideStyle === 'grid') ? 'overlay' : 'grid';
+    Store.set('btv_guide_style', this.guideStyle);
+    this._applyVideoClasses();
+    this._renderGuide();
+    this.toast(this.guideStyle === 'grid' ? 'Guide Style: PiP Grid' : 'Guide Style: Overlay Drawer');
   },
 
   _bindEvents: function() {
     var self = this;
     window.addEventListener('keydown', function(e) { self._onKey(e); }, true);
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 5; i++) {
       (function(idx) {
         $('det-btn-' + idx).addEventListener('click', function() {
           self.detIdx = idx;
@@ -1366,6 +1536,7 @@ var App = {
   },
 
   _startClock: function() {
+    var self = this;
     var tick = function() {
       var d = new Date();
       var h = d.getHours();
@@ -1373,34 +1544,36 @@ var App = {
       var ap = h >= 12 ? 'PM' : 'AM';
       h = h % 12;
       if (h === 0) h = 12;
-      $('clock').textContent = h + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+      var txt = h + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+      $('hero-clock').textContent = txt;
+      $('fs-clock').textContent = txt;
+      if (self.mode === 'guide') self._renderTimelineHeader();
     };
     tick();
-    setInterval(tick, 10000);
+    setInterval(tick, 15000);
   },
 
   loadCatalog: function(autoTune) {
     var self = this;
-    this._showLoader('Loading channels & guide…');
+    this._showLoader('Loading TV Guide…');
 
     fetchText(CATALOG_URL, 7000)
       .then(function(txt) {
         var data = JSON.parse(txt);
-        if (!data || !data.channels || !data.channels.length) throw new Error('Empty catalog');
-        // Cache catalog locally on the TV so it still works even if the Mac sleeps!
-        try { localStorage.setItem('btv_catalog_v11', txt); } catch (e) {}
-        self._applyCatalog(data, autoTune, 'Live');
+        if (!data || !data.channels || !data.channels.length) throw new Error('Empty');
+        try { localStorage.setItem('btv_catalog_v12', txt); } catch (e) {}
+        self._applyCatalog(data, autoTune);
       })
       .catch(function() {
         var cached = null;
         try {
-          var raw = localStorage.getItem('btv_catalog_v11');
+          var raw = localStorage.getItem('btv_catalog_v12') || localStorage.getItem('btv_catalog_v11');
           if (raw) cached = JSON.parse(raw);
         } catch (e) {}
         if (cached && cached.channels && cached.channels.length) {
-          self._applyCatalog(cached, autoTune, 'Saved');
+          self._applyCatalog(cached, autoTune);
         } else {
-          self._applyCatalog(FALLBACK_CATALOG, autoTune, 'Built-in');
+          self._applyCatalog(FALLBACK_CATALOG, autoTune);
         }
       });
 
@@ -1409,13 +1582,15 @@ var App = {
 
   fetchEpg: function() {
     var self = this;
-    fetchText(EPG_URL, 7000)
+    fetchText(EPG_URL, 7500)
       .then(function(txt) {
         var data = JSON.parse(txt);
         if (data && data.channels) {
           self.epg = data.channels;
-          if (self.mode === 'guide') self._renderChannels();
-          if (self.mode === 'search') self._renderSearchResults();
+          if (self.mode === 'guide') {
+            self._renderGridRows();
+            self._renderHero();
+          }
           if (self.mode === 'details') self._renderDetails();
           self._updateOsd();
         }
@@ -1423,17 +1598,15 @@ var App = {
       .catch(function() {});
   },
 
-  _applyCatalog: function(data, autoTune, srcLabel) {
+  _applyCatalog: function(data, autoTune) {
     this.allChannels = data.channels || [];
     this.rawCategories = data.categories || [];
     this.byId = {};
     for (var i = 0; i < this.allChannels.length; i++) {
       this.byId[this.allChannels[i].id] = this.allChannels[i];
     }
-    $('brand-sub').textContent = this.allChannels.length + ' ch · ' + srcLabel;
     this._rebuildCatEntries();
 
-    // Default to Baltimore category if present
     var bIdx = -1;
     for (var j = 0; j < this.catEntries.length; j++) {
       if (this.catEntries[j].key === 'Baltimore') { bIdx = j; break; }
@@ -1456,11 +1629,11 @@ var App = {
         var curList = this._currentCatChannels();
         startCh = curList.length ? curList[0] : this.allChannels[0];
       }
-      // Highlight startCh if it's in the current category
       var list = this._currentCatChannels();
       for (var k = 0; k < list.length; k++) {
         if (list[k].id === startCh.id) { this.chIdx = k; break; }
       }
+      // Boot with live preview playing right inside the Top-Left PiP box!
       this.tune(startCh, false);
     }
   },
@@ -1474,10 +1647,9 @@ var App = {
     for (var j = 0; j < rec.length; j++) { if (this.byId[rec[j]]) recCnt++; }
 
     var entries = [
-      { key: '__SEARCH__', label: '🔍 Search', count: null, kind: 'search' }
+      { key: '__SEARCH__', label: '🔍 Search Guide', count: null, kind: 'search' }
     ];
 
-    // Put Baltimore and Español right at the top (English locals + Spanish priority!)
     var pinned = ['Baltimore', 'Español'];
     var pinnedAdded = {};
     for (var p = 0; p < pinned.length; p++) {
@@ -1509,17 +1681,13 @@ var App = {
     if (entry.kind === 'favs') {
       var favs = Store.getFavs();
       var outF = [];
-      for (var i = 0; i < favs.length; i++) {
-        if (this.byId[favs[i]]) outF.push(this.byId[favs[i]]);
-      }
+      for (var i = 0; i < favs.length; i++) { if (this.byId[favs[i]]) outF.push(this.byId[favs[i]]); }
       return outF;
     }
     if (entry.kind === 'recent') {
       var rec = Store.getRecent();
       var outR = [];
-      for (var j = 0; j < rec.length; j++) {
-        if (this.byId[rec[j]]) outR.push(this.byId[rec[j]]);
-      }
+      for (var j = 0; j < rec.length; j++) { if (this.byId[rec[j]]) outR.push(this.byId[rec[j]]); }
       return outR;
     }
     var target = entry.key;
@@ -1529,6 +1697,12 @@ var App = {
       if (g && g.indexOf(target) >= 0) out.push(this.allChannels[k]);
     }
     return out;
+  },
+
+  _focusedChannel: function() {
+    var list = this._currentCatChannels();
+    if (list[this.chIdx]) return list[this.chIdx];
+    return this.active || (this.allChannels.length ? this.allChannels[0] : null);
   },
 
   _epgFor: function(ch) {
@@ -1542,8 +1716,9 @@ var App = {
     Store.set('btv_last_id', ch.id);
     Store.pushRecent(ch.id);
     this._rebuildCatEntries();
-    this._showLoader('Tuning ' + ch.name + '…');
-    this._setStatus('Tuning', 'off');
+    $('pip-ch-lbl').textContent = ch.name;
+    this._showTuningMsg('Tuning ' + ch.name + '…');
+    this._setStreamState('Tuning…', 'off', '');
     Player.load(ch.url);
     this._updateOsd();
     if (goFullscreen) {
@@ -1551,7 +1726,6 @@ var App = {
       this._showOsd(5500);
     } else {
       this._renderGuide();
-      this._showOsd(4000);
     }
   },
 
@@ -1574,7 +1748,7 @@ var App = {
     for (var i = 0; i < this.allChannels.length; i++) {
       var chno = String(this.allChannels[i].chno || '').split('.')[0];
       if (chno && chno === String(numStr)) {
-        this.tune(this.allChannels[i], true);
+        this.tune(this.allChannels[i], this.mode === 'fullscreen');
         return;
       }
     }
@@ -1582,7 +1756,7 @@ var App = {
     var n = parseInt(numStr, 10);
     if (n >= 1 && n <= list.length) {
       this.chIdx = n - 1;
-      this.tune(list[n - 1], true);
+      this.tune(list[n - 1], this.mode === 'fullscreen');
     } else {
       this.toast('Channel ' + numStr + ' not found');
     }
@@ -1590,22 +1764,250 @@ var App = {
 
   _setMode: function(newMode) {
     this.mode = newMode;
-    $('guide').classList.toggle('closed', newMode === 'fullscreen' || newMode === 'search');
+    this._applyVideoClasses();
     $('details').classList.toggle('open', newMode === 'details');
     $('search-modal').classList.toggle('open', newMode === 'search');
-    $('top-bar').classList.toggle('show', newMode !== 'fullscreen' || $('osd').classList.contains('show'));
-
+    $('fs-top').classList.toggle('show', newMode === 'fullscreen' && $('osd').classList.contains('show'));
+    if (newMode !== 'fullscreen') {
+      $('osd').classList.remove('show');
+    }
     if (newMode === 'guide') {
       this._renderGuide();
     } else if (newMode === 'details') {
       this._renderDetails();
     } else if (newMode === 'search') {
-      this._updateSearchMatches();
+      this._runSearch();
       this._renderKeyboard();
       this._renderSearchResults();
     }
   },
 
+  /* ── Top-Right Focused Channel Hero ──────────────────────────────── */
+  _renderHero: function() {
+    var ch = this._focusedChannel();
+    if (!ch) return;
+    var bm = badgeMeta(ch);
+    var box = $('hero-icon-box');
+    box.className = 'ch-icon-box ' + (ch.logo && !failedLogos[ch.logo] ? '' : bm.cls);
+    box.innerHTML = renderIconHtml(ch);
+    attachImgFallbacks(box);
+
+    $('hero-ch-name').textContent = (ch.chno ? ('CH ' + ch.chno + ' · ') : '') + ch.name;
+    $('hero-cat-pill').textContent = (ch.groups || ['Live']).join(' · ');
+
+    var isPlaying = (this.active && this.active.id === ch.id);
+    var pill = $('hero-action-pill');
+    if (isPlaying) {
+      pill.textContent = '▶ Playing · Press OK for Fullscreen';
+      pill.className = 'ready-full';
+    } else {
+      pill.textContent = 'Press OK to Preview in Box';
+      pill.className = '';
+    }
+
+    var info = this._epgFor(ch);
+    var nowP = info && info.now ? info.now : null;
+    var nxtP = info && info.next ? info.next : null;
+    if (nowP && nowP.title) {
+      $('hero-show-title').textContent = nowP.title;
+      $('hero-desc').textContent = nowP.desc || '';
+      var nowSec = Math.floor(Date.now() / 1000);
+      var dur = Math.max(1, (nowP.stop || 0) - (nowP.start || 0));
+      var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / dur) * 100)));
+      $('hero-prog-track').style.display = 'block';
+      $('hero-prog-fill').style.width = pct + '%';
+      $('hero-time').textContent = fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop);
+    } else {
+      $('hero-show-title').textContent = 'Live Broadcast';
+      $('hero-desc').textContent = (ch.groups || []).join(' · ') + ' · Highlight any channel and press OK to preview, then OK again for fullscreen.';
+      $('hero-prog-track').style.display = 'none';
+      $('hero-time').textContent = '';
+    }
+    $('hero-next').textContent = (nxtP && nxtP.title) ? ('Next (' + fmtTime(nxtP.start) + '): ' + nxtP.title) : '';
+  },
+
+  /* ── Guide Rendering (Categories + Horizontal Time-Row Grid) ─────── */
+  _renderGuide: function() {
+    this._renderHero();
+    this._renderCategories();
+    this._renderTimelineHeader();
+    this._renderGridRows();
+  },
+
+  _renderTimelineHeader: function() {
+    var nowSec = Math.floor(Date.now() / 1000);
+    var halfHr = 1800;
+    var baseSlot = Math.floor(nowSec / halfHr) * halfHr;
+    var html = '<div class="tl-slot now">NOW · ' + fmtTime(nowSec) + '</div>' +
+      '<div class="tl-slot">' + fmtTime(baseSlot + halfHr) + '</div>' +
+      '<div class="tl-slot">' + fmtTime(baseSlot + halfHr * 2) + '</div>' +
+      '<div class="tl-slot">' + fmtTime(baseSlot + halfHr * 3) + '</div>';
+    $('gh-timeline').innerHTML = html;
+  },
+
+  _renderCategories: function() {
+    var self = this;
+    var entries = this.catEntries;
+    var total = entries.length;
+    var win = CAT_WINDOW;
+    var start = Math.max(0, Math.min(this.catIdx - Math.floor(win / 2), total - win));
+    var end = Math.min(total, start + win);
+
+    $('rail-meta').textContent = (this.catIdx + 1) + '/' + total;
+    var html = '';
+    for (var i = start; i < end; i++) {
+      var e = entries[i];
+      var isSel = (i === this.catIdx);
+      var isFoc = (this.guideCol === 'cats' && isSel);
+      html += '<div class="cat-item' + (isSel ? ' selected' : '') + (isFoc ? ' focused' : '') + '" data-i="' + i + '">' +
+        '<span class="cat-label">' + escHtml(e.label) + '</span>' +
+        (e.count !== null ? '<span class="cat-cnt">' + e.count + '</span>' : '') +
+        '</div>';
+    }
+    var el = $('cat-list');
+    el.innerHTML = html;
+    var nodes = el.querySelectorAll('.cat-item');
+    for (var k = 0; k < nodes.length; k++) {
+      (function(node) {
+        node.addEventListener('click', function() {
+          var idx = parseInt(node.getAttribute('data-i'), 10);
+          self.catIdx = idx;
+          self.chIdx = 0;
+          if (self.catEntries[idx] && self.catEntries[idx].kind === 'search') {
+            self.srchArea = 'kb';
+            self._setMode('search');
+          } else {
+            self.guideCol = 'channels';
+            self._renderGuide();
+          }
+        });
+      })(nodes[k]);
+    }
+  },
+
+  _renderProgBlocksHtml: function(ch) {
+    var nowSec = Math.floor(Date.now() / 1000);
+    var winEnd = nowSec + GRID_SPAN_SEC;
+    var info = this._epgFor(ch);
+    var grid = (info && info.grid && info.grid.length) ? info.grid : null;
+    if (!grid && info && (info.now || info.next)) {
+      grid = [];
+      if (info.now) grid.push(info.now);
+      if (info.next) grid.push(info.next);
+    }
+
+    if (!grid || !grid.length) {
+      return '<div class="p-cell now" style="flex:1;">' +
+        '<div class="p-title">' + escHtml(ch.name) + '</div>' +
+        '<div class="p-time">Live Broadcast · ' + escHtml((ch.groups || ['TV']).join(' · ')) + '</div>' +
+        '</div>';
+    }
+
+    var blocks = [];
+    for (var i = 0; i < grid.length; i++) {
+      var p = grid[i];
+      var s = Math.max(nowSec, p.start || nowSec);
+      var e = Math.min(winEnd, p.stop || winEnd);
+      if (e <= s) continue;
+      var weight = Math.max(12, Math.round(((e - s) / GRID_SPAN_SEC) * 100));
+      var isNow = (p.start <= nowSec && nowSec < p.stop);
+      blocks.push('<div class="p-cell' + (isNow ? ' now' : '') + '" style="flex:' + weight + ' 1 0;">' +
+        '<div class="p-title">' + escHtml(p.title || 'Program') + '</div>' +
+        '<div class="p-time">' + fmtTime(p.start) + ' – ' + fmtTime(p.stop) + '</div>' +
+        '</div>');
+      if (blocks.length >= 4) break;
+    }
+    if (!blocks.length) {
+      return '<div class="p-cell now" style="flex:1;"><div class="p-title">Live Broadcast</div></div>';
+    }
+    return blocks.join('');
+  },
+
+  _renderGridRows: function() {
+    var self = this;
+    var entry = this.catEntries[this.catIdx] || { label: 'Channels', kind: 'all' };
+    var list = this._currentCatChannels();
+    if (this.chIdx >= list.length) this.chIdx = Math.max(0, list.length - 1);
+
+    $('gh-cat-name').textContent = entry.kind === 'search' ? 'Press OK on Search Guide' : entry.label;
+    $('gh-pos').textContent = list.length ? ((this.chIdx + 1) + ' / ' + list.length) : '0';
+
+    var el = $('grid-rows');
+    if (!list.length) {
+      el.innerHTML = '<div class="ch-empty">' +
+        (entry.kind === 'favs'
+          ? 'No favorites yet.<br/>Highlight any channel and press <b>▶</b> to add it to ★ Favorites.'
+          : 'No channels in this category.') +
+        '</div>';
+    } else {
+      var win = CH_WINDOW;
+      var start = Math.max(0, Math.min(this.chIdx - Math.floor(win / 2), list.length - win));
+      var end = Math.min(list.length, start + win);
+      var html = '';
+      for (var i = start; i < end; i++) {
+        var ch = list[i];
+        var bm = badgeMeta(ch);
+        var isPlaying = this.active && this.active.id === ch.id;
+        var isFocused = (this.guideCol === 'channels' && this.mode === 'guide' && i === this.chIdx);
+        var isFav = Store.isFav(ch.id);
+        var iconCls = (ch.logo && !failedLogos[ch.logo]) ? 'ch-icon-box' : ('ch-icon-box ' + bm.cls);
+        var info = this._epgFor(ch);
+        var subLine = (info && info.now && info.now.title) ? info.now.title : (ch.groups || []).join(' · ');
+
+        html += '<div class="g-row' + (isFocused ? ' focused' : '') + (isPlaying ? ' playing' : '') + '" data-i="' + i + '">' +
+          '<div class="g-ch-cell">' +
+            '<div class="' + iconCls + '">' + renderIconHtml(ch) + '</div>' +
+            '<div class="g-ch-info">' +
+              '<div class="g-ch-top">' +
+                (ch.chno ? '<span class="ch-num-pill">' + escHtml(ch.chno) + '</span>' : '') +
+                '<div class="g-ch-name">' + escHtml(ch.name) + '</div>' +
+                (isPlaying ? '<span class="ch-live-tag">LIVE</span>' : '') +
+                (isFav ? '<span class="ch-fav-star">★</span>' : '') +
+              '</div>' +
+              '<div class="g-ch-sub">' + escHtml(subLine) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="g-prog-strip">' + this._renderProgBlocksHtml(ch) + '</div>' +
+        '</div>';
+      }
+      el.innerHTML = html;
+      attachImgFallbacks(el);
+
+      var rows = el.querySelectorAll('.g-row');
+      for (var k = 0; k < rows.length; k++) {
+        (function(row) {
+          row.addEventListener('click', function() {
+            var idx = parseInt(row.getAttribute('data-i'), 10);
+            var cur = self._currentCatChannels();
+            if (cur[idx]) {
+              self.guideCol = 'channels';
+              self.chIdx = idx;
+              if (self.active && self.active.id === cur[idx].id) {
+                self._setMode('fullscreen');
+              } else {
+                self.tune(cur[idx], false);
+              }
+            }
+          });
+        })(rows[k]);
+      }
+    }
+
+    if (this.guideCol === 'cats') {
+      $('guide-foot').innerHTML = '<span><span class="k-badge">▲▼</span>Category</span>' +
+        '<span><span class="k-badge">▶ / OK</span>Browse Channels</span>' +
+        '<span><span class="k-badge">BACK</span>Fullscreen</span>' +
+        '<span>' + APP_VERSION + '</span>';
+    } else {
+      $('guide-foot').innerHTML = '<span><span class="k-badge">◀</span>Cats</span>' +
+        '<span><span class="k-badge">OK</span>Preview / 2×OK Full</span>' +
+        '<span><span class="k-badge">▶</span>Options &amp; Style</span>' +
+        '<span><span class="k-badge">CH±</span>Page</span>' +
+        '<span><span class="k-badge">BACK</span>Fullscreen</span>';
+    }
+  },
+
+  /* ── Details & Options Drawer ────────────────────────────────────── */
   _openDetails: function(ch) {
     if (!ch) return;
     var self = this;
@@ -1647,14 +2049,14 @@ var App = {
     } else {
       $('det-now-title').textContent = 'Live Broadcast';
       $('det-now-time').textContent = '';
-      $('det-now-desc').textContent = 'No program guide details available for this stream.';
+      $('det-now-desc').textContent = 'No program guide details available for this channel.';
     }
 
     var upEl = $('det-upcoming');
     var upcoming = (this.detSchedule && this.detSchedule.upcoming) ? this.detSchedule.upcoming : [];
     if (!upcoming.length && info && info.next) upcoming = [info.next];
     if (upcoming.length) {
-      var uhtml = '<div class="det-lbl">Up Next</div>';
+      var uhtml = '<div class="det-lbl">Coming Up</div>';
       var lim = Math.min(4, upcoming.length);
       for (var i = 0; i < lim; i++) {
         uhtml += '<div class="up-row"><span class="up-t">' + fmtTime(upcoming[i].start) + '</span>' +
@@ -1666,10 +2068,11 @@ var App = {
     }
 
     var isFav = Store.isFav(ch.id);
-    $('det-btn-0').textContent = (this.active && this.active.id === ch.id) ? '▶ Back to Fullscreen' : '▶ Watch Channel';
+    $('det-btn-0').textContent = '▶ Watch Fullscreen';
     $('det-btn-1').textContent = isFav ? '★ Remove from Favorites' : '☆ Add to Favorites';
-    $('det-btn-2').textContent = (FIT_MODES[this.fitIdx] || FIT_MODES[0]).label;
-    for (var b = 0; b < 4; b++) {
+    $('det-btn-2').textContent = this.guideStyle === 'grid' ? 'Guide Style: PiP Grid' : 'Guide Style: Overlay';
+    $('det-btn-3').textContent = (FIT_MODES[this.fitIdx] || FIT_MODES[0]).label;
+    for (var b = 0; b < 5; b++) {
       $('det-btn-' + b).classList.toggle('focused', b === this.detIdx);
     }
   },
@@ -1685,229 +2088,70 @@ var App = {
       this._rebuildCatEntries();
       this._renderGuide();
       this._renderDetails();
-      this.toast(added ? ('★ Added ' + ch.name + ' to Favorites') : ('Removed ' + ch.name + ' from Favorites'));
+      this.toast(added ? ('★ Added ' + ch.name + ' to Favorites') : ('Removed ' + ch.name));
     } else if (this.detIdx === 2) {
-      this._cycleFitMode();
+      this._toggleGuideStyle();
       this._renderDetails();
     } else if (this.detIdx === 3) {
+      this._cycleFitMode();
+      this._renderDetails();
+    } else if (this.detIdx === 4) {
       this.toast('Refreshing channels & EPG…');
       this._setMode('guide');
       this.loadCatalog(false);
     }
   },
 
-  _showOsd: function(ms) {
-    this._updateOsd();
-    $('osd').classList.add('show');
-    $('top-bar').classList.add('show');
-    clearTimeout(this.osdTimer);
+  /* ── Full Searchable TV Guide (Server /search + Local Fallback) ─── */
+  _runSearch: function() {
     var self = this;
-    this.osdTimer = setTimeout(function() {
-      $('osd').classList.remove('show');
-      if (self.mode === 'fullscreen') $('top-bar').classList.remove('show');
-    }, ms || 5000);
-  },
-
-  _toggleOsd: function() {
-    if ($('osd').classList.contains('show')) {
-      clearTimeout(this.osdTimer);
-      $('osd').classList.remove('show');
-      if (this.mode === 'fullscreen') $('top-bar').classList.remove('show');
-    } else {
-      this._showOsd(6000);
-    }
-  },
-
-  _updateOsd: function() {
-    var ch = this.active;
-    if (!ch) return;
-    var bm = badgeMeta(ch);
-    var box = $('osd-icon-box');
-    box.className = 'ch-icon-box ' + (ch.logo && !failedLogos[ch.logo] ? '' : bm.cls);
-    box.innerHTML = renderIconHtml(ch);
-    attachImgFallbacks(box);
-
-    $('osd-name').textContent = (ch.chno ? (ch.chno + ' · ') : '') + ch.name;
-    $('osd-cat').textContent = (ch.groups || []).join(' · ');
-
-    var info = this._epgFor(ch);
-    var nowP = info && info.now ? info.now : null;
-    var nxtP = info && info.next ? info.next : null;
-    if (nowP && nowP.title) {
-      $('osd-show').textContent = nowP.title;
-      $('osd-desc').textContent = nowP.desc || '';
-      var nowSec = Math.floor(Date.now() / 1000);
-      var dur = Math.max(1, (nowP.stop || 0) - (nowP.start || 0));
-      var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / dur) * 100)));
-      $('osd-prog-wrap').style.display = 'block';
-      $('osd-prog-fill').style.width = pct + '%';
-      $('osd-time').textContent = fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop);
-    } else {
-      $('osd-show').textContent = 'Live Broadcast';
-      $('osd-desc').textContent = '';
-      $('osd-prog-wrap').style.display = 'none';
-      $('osd-time').textContent = '';
-    }
-    $('osd-next').textContent = (nxtP && nxtP.title) ? ('Next (' + fmtTime(nxtP.start) + '): ' + nxtP.title) : '';
-  },
-
-  _renderGuide: function() {
-    this._renderCategories();
-    this._renderChannels();
-  },
-
-  _renderCategories: function() {
-    var self = this;
-    var entries = this.catEntries;
-    var total = entries.length;
-    var win = CAT_WINDOW;
-    var start = Math.max(0, Math.min(this.catIdx - Math.floor(win / 2), total - win));
-    var end = Math.min(total, start + win);
-
-    var html = '';
-    for (var i = start; i < end; i++) {
-      var e = entries[i];
-      var isSel = (i === this.catIdx);
-      var isFoc = (this.guideCol === 'cats' && isSel);
-      html += '<div class="cat-item' + (isSel ? ' selected' : '') + (isFoc ? ' focused' : '') + '" data-i="' + i + '">' +
-        '<span class="cat-label">' + escHtml(e.label) + '</span>' +
-        (e.count !== null ? '<span class="cat-cnt">' + e.count + '</span>' : '') +
-        '</div>';
-    }
-    var el = $('cat-list');
-    el.innerHTML = html;
-
-    var nodes = el.querySelectorAll('.cat-item');
-    for (var k = 0; k < nodes.length; k++) {
-      (function(node) {
-        node.addEventListener('click', function() {
-          var idx = parseInt(node.getAttribute('data-i'), 10);
-          self.catIdx = idx;
-          self.chIdx = 0;
-          if (self.catEntries[idx] && self.catEntries[idx].kind === 'search') {
-            self._setMode('search');
-          } else {
-            self.guideCol = 'channels';
-            self._renderGuide();
-          }
-        });
-      })(nodes[k]);
-    }
-
-    $('cat-scroll-hint').textContent = (this.catIdx + 1) + ' / ' + total + ' categories';
-  },
-
-  _renderChannelCardHtml: function(ch, idx, isFocused) {
-    var bm = badgeMeta(ch);
-    var isPlaying = this.active && this.active.id === ch.id;
-    var isFav = Store.isFav(ch.id);
-    var info = this._epgFor(ch);
-    var nowP = info && info.now ? info.now : null;
-    var nowSec = Math.floor(Date.now() / 1000);
-
-    var showLine = nowP && nowP.title ? escHtml(nowP.title) : escHtml((ch.groups || []).join(' · ') || 'Live Broadcast');
-    var progHtml = '';
-    if (nowP && nowP.start && nowP.stop && nowP.stop > nowP.start) {
-      var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / (nowP.stop - nowP.start)) * 100)));
-      progHtml = '<div class="ch-time-row">' +
-        '<div class="ch-prog-track"><div class="ch-prog-fill" style="width:' + pct + '%"></div></div>' +
-        '<div class="ch-time-txt">' + fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop) + '</div>' +
-        '</div>';
-    }
-
-    var iconCls = (ch.logo && !failedLogos[ch.logo]) ? 'ch-icon-box' : ('ch-icon-box ' + bm.cls);
-    return '<div class="ch-card' + (isFocused ? ' focused' : '') + (isPlaying ? ' playing' : '') + '" data-i="' + idx + '">' +
-      '<div class="' + iconCls + '">' + renderIconHtml(ch) + '</div>' +
-      '<div class="ch-body">' +
-        '<div class="ch-top">' +
-          (ch.chno ? '<span class="ch-num-pill">' + escHtml(ch.chno) + '</span>' : '') +
-          '<div class="ch-name">' + escHtml(ch.name) + '</div>' +
-          (isPlaying ? '<span class="ch-live-tag">LIVE</span>' : '') +
-          (isFav ? '<span class="ch-fav-star">★</span>' : '') +
-        '</div>' +
-        '<div class="ch-show">' + showLine + '</div>' +
-        progHtml +
-      '</div>' +
-    '</div>';
-  },
-
-  _renderChannels: function() {
-    var self = this;
-    var entry = this.catEntries[this.catIdx] || { label: 'Channels', kind: 'all' };
-    var list = this._currentCatChannels();
-    if (this.chIdx >= list.length) this.chIdx = Math.max(0, list.length - 1);
-
-    $('ch-cat-title').textContent = entry.kind === 'search' ? 'All Channels (press OK on Search to filter)' : entry.label;
-    $('ch-pos').textContent = list.length ? ((this.chIdx + 1) + ' / ' + list.length) : '0 channels';
-
-    var el = $('ch-list');
-    if (!list.length) {
-      el.innerHTML = '<div class="ch-empty">' +
-        (entry.kind === 'favs'
-          ? 'No favorites yet.<br/>Highlight any channel and press <b>▶</b> to add it to ★ Favorites.'
-          : 'No channels in this list yet.') +
-        '</div>';
-    } else {
-      var win = CH_WINDOW;
-      var start = Math.max(0, Math.min(this.chIdx - Math.floor(win / 2), list.length - win));
-      var end = Math.min(list.length, start + win);
-      var html = '';
-      for (var i = start; i < end; i++) {
-        var isFoc = (this.guideCol === 'channels' && this.mode === 'guide' && i === this.chIdx);
-        html += this._renderChannelCardHtml(list[i], i, isFoc);
-      }
-      el.innerHTML = html;
-      attachImgFallbacks(el);
-
-      var cards = el.querySelectorAll('.ch-card');
-      for (var k = 0; k < cards.length; k++) {
-        (function(card) {
-          card.addEventListener('click', function() {
-            var idx = parseInt(card.getAttribute('data-i'), 10);
-            var cur = self._currentCatChannels();
-            if (cur[idx]) {
-              self.chIdx = idx;
-              self.tune(cur[idx], true);
-            }
-          });
-        })(cards[k]);
-      }
-    }
-
-    if (this.guideCol === 'cats') {
-      $('guide-foot').innerHTML = '<span><span class="k-badge">▲▼</span>Category</span>' +
-        '<span><span class="k-badge">▶ / OK</span>Open</span>' +
-        '<span><span class="k-badge">BACK</span>Hide</span>' +
-        '<span>' + APP_VERSION + '</span>';
-    } else {
-      $('guide-foot').innerHTML = '<span><span class="k-badge">◀</span>Cats</span>' +
-        '<span><span class="k-badge">OK</span>Watch</span>' +
-        '<span><span class="k-badge">▶</span>Info / ★Fav</span>' +
-        '<span><span class="k-badge">CH±</span>Page</span>' +
-        '<span><span class="k-badge">BACK</span>Hide</span>';
-    }
-  },
-
-  /* ── Search Overlay ──────────────────────────────────────────────── */
-  _updateSearchMatches: function() {
-    var q = this.srchQuery.trim().toLowerCase();
-    var out = [];
+    var q = this.srchQuery.trim();
     if (!q) {
-      out = this.allChannels.slice(0, 60);
-    } else {
-      for (var i = 0; i < this.allChannels.length; i++) {
-        var ch = this.allChannels[i];
-        var hay = (ch.name + ' ' + (ch.chno || '') + ' ' + (ch.groups || []).join(' ')).toLowerCase();
-        var info = this._epgFor(ch);
-        if (info && info.now && info.now.title) hay += ' ' + info.now.title.toLowerCase();
-        if (hay.indexOf(q) !== -1) {
-          out.push(ch);
-          if (out.length >= 120) break;
-        }
+      this.srchResults = this.allChannels.slice(0, 40).map(function(ch) {
+        var inf = self._epgFor(ch);
+        return { kind: 'channel', channel: ch, matchTitle: (inf && inf.now) ? inf.now.title : '', isNow: !!(inf && inf.now), matchStart: 0 };
+      });
+      this.srchResIdx = 0;
+      this._renderSearchResults();
+      return;
+    }
+
+    // Immediate local preview while server /search fetches full 18-hour EPG matches
+    this._localSearchFallback(q);
+
+    clearTimeout(this.srchDebounce);
+    this.srchDebounce = setTimeout(function() {
+      fetchText(SEARCH_URL + encodeURIComponent(q), 3500)
+        .then(function(txt) {
+          if (self.srchQuery.trim() !== q) return;
+          var data = JSON.parse(txt);
+          if (data && data.results) {
+            self.srchResults = data.results;
+            if (self.srchResIdx >= self.srchResults.length) self.srchResIdx = 0;
+            self._renderSearchResults();
+          }
+        })
+        .catch(function() {});
+    }, 160);
+  },
+
+  _localSearchFallback: function(q) {
+    var ql = q.toLowerCase();
+    var out = [];
+    for (var i = 0; i < this.allChannels.length; i++) {
+      var ch = this.allChannels[i];
+      var hay = (ch.name + ' ' + (ch.chno || '') + ' ' + (ch.groups || []).join(' ')).toLowerCase();
+      var inf = this._epgFor(ch);
+      var showTitle = (inf && inf.now && inf.now.title) ? inf.now.title : '';
+      if (showTitle) hay += ' ' + showTitle.toLowerCase();
+      if (hay.indexOf(ql) !== -1) {
+        out.push({ kind: 'channel', channel: ch, matchTitle: showTitle, isNow: !!showTitle, matchStart: (inf && inf.now) ? inf.now.start : 0 });
+        if (out.length >= 60) break;
       }
     }
     this.srchResults = out;
     if (this.srchResIdx >= out.length) this.srchResIdx = 0;
+    this._renderSearchResults();
   },
 
   _renderKeyboard: function() {
@@ -1918,7 +2162,7 @@ var App = {
       box.textContent = this.srchQuery;
     } else {
       box.className = 'empty';
-      box.textContent = 'Type a channel, category, or show…';
+      box.textContent = 'Type to search 1,500 channels & EPG…';
     }
 
     var html = '';
@@ -1967,20 +2211,19 @@ var App = {
     } else {
       if (this.srchQuery.length < 28) this.srchQuery += val;
     }
-    this._updateSearchMatches();
     this._renderKeyboard();
-    this._renderSearchResults();
+    this._runSearch();
   },
 
   _renderSearchResults: function() {
     var self = this;
     var list = this.srchResults;
     $('srch-meta').textContent = this.srchQuery
-      ? (list.length + (list.length >= 120 ? '+' : '') + ' matches for "' + this.srchQuery + '"')
-      : ('Popular / Baltimore (' + this.allChannels.length + ' total)');
+      ? (list.length + ' results for "' + this.srchQuery + '" (channels + shows)')
+      : ('Baltimore & Featured (' + this.allChannels.length + ' channels)');
     var el = $('srch-results');
     if (!list.length) {
-      el.innerHTML = '<div class="ch-empty">No matching channels found.</div>';
+      el.innerHTML = '<div class="ch-empty">No matching channels or shows found.</div>';
       return;
     }
     var win = SRCH_WINDOW;
@@ -1988,32 +2231,137 @@ var App = {
     var end = Math.min(list.length, start + win);
     var html = '';
     for (var i = start; i < end; i++) {
-      html += this._renderChannelCardHtml(list[i], i, this.srchArea === 'results' && i === this.srchResIdx);
+      var item = list[i];
+      var ch = item.channel;
+      var bm = badgeMeta(ch);
+      var iconCls = (ch.logo && !failedLogos[ch.logo]) ? 'ch-icon-box' : ('ch-icon-box ' + bm.cls);
+      var badge = '';
+      if (item.kind === 'show') {
+        badge = item.isNow
+          ? '<span class="s-badge now">ON NOW</span>'
+          : '<span class="s-badge later">' + escHtml(fmtTime(item.matchStart)) + '</span>';
+      } else {
+        badge = '<span class="s-badge ch">' + escHtml((ch.groups && ch.groups[0]) ? ch.groups[0] : 'TV') + '</span>';
+      }
+      var line2 = item.matchTitle ? item.matchTitle : (ch.groups || []).join(' · ');
+      html += '<div class="s-card' + (this.srchArea === 'results' && i === this.srchResIdx ? ' focused' : '') + '" data-i="' + i + '">' +
+        '<div class="' + iconCls + '">' + renderIconHtml(ch) + '</div>' +
+        '<div class="g-ch-info">' +
+          '<div class="g-ch-top">' +
+            badge +
+            '<div class="g-ch-name">' + escHtml(ch.name) + '</div>' +
+          '</div>' +
+          '<div class="g-ch-sub">' + escHtml(line2) + '</div>' +
+        '</div>' +
+      '</div>';
     }
     el.innerHTML = html;
     attachImgFallbacks(el);
 
-    var cards = el.querySelectorAll('.ch-card');
+    var cards = el.querySelectorAll('.s-card');
     for (var k = 0; k < cards.length; k++) {
       (function(card) {
         card.addEventListener('click', function() {
           var idx = parseInt(card.getAttribute('data-i'), 10);
-          if (self.srchResults[idx]) self.tune(self.srchResults[idx], true);
+          if (self.srchResults[idx]) {
+            self.tune(self.srchResults[idx].channel, true);
+          }
         });
       })(cards[k]);
     }
   },
 
-  /* ── Helpers ─────────────────────────────────────────────────────── */
-  _setStatus: function(text, state) {
-    $('live-txt').textContent = text;
-    $('live-dot').className = 'live-dot' + (state === 'on' ? ' on' : state === 'err' ? ' err' : '');
+  /* ── Fullscreen OSD & Stream Status ──────────────────────────────── */
+  _showOsd: function(ms) {
+    this._updateOsd();
+    $('osd').classList.add('show');
+    if (this.mode === 'fullscreen') $('fs-top').classList.add('show');
+    clearTimeout(this.osdTimer);
+    var self = this;
+    this.osdTimer = setTimeout(function() {
+      $('osd').classList.remove('show');
+      $('fs-top').classList.remove('show');
+    }, ms || 5500);
   },
+
+  _toggleOsd: function() {
+    if ($('osd').classList.contains('show')) {
+      clearTimeout(this.osdTimer);
+      $('osd').classList.remove('show');
+      $('fs-top').classList.remove('show');
+    } else {
+      this._showOsd(6000);
+    }
+  },
+
+  _updateOsd: function() {
+    var ch = this.active;
+    if (!ch) return;
+    var bm = badgeMeta(ch);
+    var box = $('osd-icon-box');
+    box.className = 'ch-icon-box ' + (ch.logo && !failedLogos[ch.logo] ? '' : bm.cls);
+    box.innerHTML = renderIconHtml(ch);
+    attachImgFallbacks(box);
+
+    $('osd-name').textContent = (ch.chno ? (ch.chno + ' · ') : '') + ch.name;
+    $('osd-cat').textContent = (ch.groups || []).join(' · ');
+
+    var info = this._epgFor(ch);
+    var nowP = info && info.now ? info.now : null;
+    var nxtP = info && info.next ? info.next : null;
+    if (nowP && nowP.title) {
+      $('osd-show').textContent = nowP.title;
+      $('osd-desc').textContent = nowP.desc || '';
+      var nowSec = Math.floor(Date.now() / 1000);
+      var dur = Math.max(1, (nowP.stop || 0) - (nowP.start || 0));
+      var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / dur) * 100)));
+      $('osd-prog-wrap').style.display = 'block';
+      $('osd-prog-fill').style.width = pct + '%';
+      $('osd-time').textContent = fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop);
+    } else {
+      $('osd-show').textContent = 'Live Broadcast';
+      $('osd-desc').textContent = '';
+      $('osd-prog-wrap').style.display = 'none';
+      $('osd-time').textContent = '';
+    }
+    $('osd-next').textContent = (nxtP && nxtP.title) ? ('Next (' + fmtTime(nxtP.start) + '): ' + nxtP.title) : '';
+  },
+
+  _setStreamState: function(text, state, engineLabel) {
+    var dotCls = 'pip-dot' + (state === 'on' ? ' on' : state === 'err' ? ' err' : '');
+    $('pip-dot').className = dotCls;
+    $('fs-dot').className = dotCls;
+    $('fs-txt').textContent = text;
+    if (engineLabel) {
+      $('pip-eng-pill').textContent = engineLabel;
+      $('pip-eng-pill').style.display = 'inline-flex';
+      $('osd-engine').textContent = engineLabel;
+    }
+    if (state === 'on') {
+      $('pip-center-msg').classList.remove('show');
+    } else if (state === 'err') {
+      $('pip-center-msg').textContent = 'Unavailable (' + (engineLabel || 'error') + ')';
+      $('pip-center-msg').classList.add('show');
+    }
+  },
+
+  _showTuningMsg: function(msg) {
+    if (this.mode === 'fullscreen') {
+      this._showLoader(msg);
+    } else {
+      $('pip-center-msg').textContent = msg;
+      $('pip-center-msg').classList.add('show');
+    }
+  },
+
   _showLoader: function(msg) {
     $('loader-txt').textContent = msg || 'Loading…';
     $('loader').classList.add('show');
   },
-  _hideLoader: function() { $('loader').classList.remove('show'); },
+  _hideLoader: function() {
+    $('loader').classList.remove('show');
+    $('pip-center-msg').classList.remove('show');
+  },
   toast: function(msg) {
     var t = $('toast');
     t.textContent = msg;
@@ -2022,7 +2370,7 @@ var App = {
     this.toastTimer = setTimeout(function() { t.classList.remove('show'); }, 3000);
   },
 
-  /* ── Key Handling (Samsung SolarCell Smart Remote First!) ────────── */
+  /* ── Samsung SolarCell Smart Remote Navigation ───────────────────── */
   _onKey: function(e) {
     var c = e.keyCode || 0;
     var k = e.key || '';
@@ -2041,30 +2389,24 @@ var App = {
     var isChUp = (c === 427 || c === 33 || k === 'ChannelUp' || k === 'PageUp');
     var isChDn = (c === 428 || c === 34 || k === 'ChannelDown' || k === 'PageDown');
 
-    // Global EXIT
     if (c === 10182) {
       try { if (typeof tizen !== 'undefined' && tizen.application) tizen.application.getCurrentApplication().exit(); } catch (err) {}
       return;
     }
 
-    // Play/Pause
     if (c === 415 || c === 19 || c === 10252 || k === 'MediaPlayPause') {
       e.preventDefault();
       Player.togglePause();
       return;
     }
 
-    // Color button shortcuts (optional — everything also works via D-pad!)
-    if (c === 403) { e.preventDefault(); this.toast('Refreshing channels & EPG…'); this.loadCatalog(false); return; }
-    if (c === 404) { e.preventDefault(); this._cycleFitMode(); return; }
+    // Optional color/shortcut keys
+    if (c === 403) { e.preventDefault(); this.toast('Refreshing guide…'); this.loadCatalog(false); return; }
+    if (c === 404) { e.preventDefault(); this._toggleGuideStyle(); return; }
     if (c === 405) { e.preventDefault(); this._setMode(this.mode === 'search' ? 'guide' : 'search'); return; }
     if (c === 406) {
       e.preventDefault();
-      var target = this.active;
-      if (this.mode === 'guide' && this.guideCol === 'channels') {
-        var curL = this._currentCatChannels();
-        if (curL[this.chIdx]) target = curL[this.chIdx];
-      }
+      var target = this._focusedChannel();
       if (target) {
         var added = Store.toggleFav(target.id);
         this._rebuildCatEntries();
@@ -2115,7 +2457,6 @@ var App = {
         }
         if (isOk) { e.preventDefault(); this._pressKbKey(); return; }
       } else {
-        // Results column
         if (isLeft) {
           e.preventDefault();
           this.srchArea = 'kb';
@@ -2137,23 +2478,26 @@ var App = {
         }
         if (isOk && this.srchResults[this.srchResIdx]) {
           e.preventDefault();
-          this.tune(this.srchResults[this.srchResIdx], true);
+          var picked = this.srchResults[this.srchResIdx].channel;
+          this._setMode('guide');
+          this.tune(picked, false);
+          this.toast('Previewing ' + picked.name + ' — press OK again for Fullscreen');
           return;
         }
       }
       return;
     }
 
-    // ── DETAILS PANEL MODE ─────────────────────────────────────────
+    // ── DETAILS DRAWER MODE ────────────────────────────────────────
     if (this.mode === 'details') {
       if (isBack || isLeft) { e.preventDefault(); this._setMode('guide'); return; }
-      if (isUp)   { e.preventDefault(); this.detIdx = (this.detIdx + 3) % 4; this._renderDetails(); return; }
-      if (isDown) { e.preventDefault(); this.detIdx = (this.detIdx + 1) % 4; this._renderDetails(); return; }
+      if (isUp)   { e.preventDefault(); this.detIdx = (this.detIdx + 4) % 5; this._renderDetails(); return; }
+      if (isDown) { e.preventDefault(); this.detIdx = (this.detIdx + 1) % 5; this._renderDetails(); return; }
       if (isOk)   { e.preventDefault(); this._execDetailAction(); return; }
       return;
     }
 
-    // Digits 0-9 (only outside search)
+    // Number keys 0-9 outside search
     if (c >= 48 && c <= 57) {
       e.preventDefault();
       var self = this;
@@ -2185,7 +2529,7 @@ var App = {
       return;
     }
 
-    // ── GUIDE MODE ─────────────────────────────────────────────────
+    // ── GUIDE MODE (TiviMate Two-Tap OK: 1st OK = Preview, 2nd OK = Fullscreen!)
     if (isBack) { e.preventDefault(); this._setMode('fullscreen'); return; }
 
     if (this.guideCol === 'cats') {
@@ -2244,25 +2588,29 @@ var App = {
     if (isUp && list.length) {
       e.preventDefault();
       this.chIdx = (this.chIdx - 1 + list.length) % list.length;
-      this._renderChannels();
+      this._renderHero();
+      this._renderGridRows();
       return;
     }
     if (isDown && list.length) {
       e.preventDefault();
       this.chIdx = (this.chIdx + 1) % list.length;
-      this._renderChannels();
+      this._renderHero();
+      this._renderGridRows();
       return;
     }
     if (isChUp && list.length) {
       e.preventDefault();
       this.chIdx = Math.max(0, this.chIdx - CH_WINDOW);
-      this._renderChannels();
+      this._renderHero();
+      this._renderGridRows();
       return;
     }
     if (isChDn && list.length) {
       e.preventDefault();
       this.chIdx = Math.min(list.length - 1, this.chIdx + CH_WINDOW);
-      this._renderChannels();
+      this._renderHero();
+      this._renderGridRows();
       return;
     }
     if (isRight && list[this.chIdx]) {
@@ -2274,9 +2622,15 @@ var App = {
       e.preventDefault();
       if ($('tv').muted) { $('tv').muted = false; this.toast('Audio unmuted'); return; }
       if (list[this.chIdx]) {
-        var picked = list[this.chIdx];
-        if (this.active && this.active.id === picked.id) this._setMode('fullscreen');
-        else this.tune(picked, true);
+        var chPick = list[this.chIdx];
+        if (this.active && this.active.id === chPick.id) {
+          // 2nd OK press on already-playing preview channel -> go Fullscreen!
+          this._setMode('fullscreen');
+          this._showOsd(4000);
+        } else {
+          // 1st OK press -> preview inside Top-Left PiP box!
+          this.tune(chPick, false);
+        }
       }
       return;
     }
