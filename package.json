@@ -1,9 +1,9 @@
 {
   "name": "baltimore-tv",
-  "version": "1.0.4",
-  "description": "Baltimore live local TV with live guide for Samsung TizenBrew",
+  "version": "1.0.5",
+  "description": "Baltimore live local TV built for Samsung Smart Remote with live guide",
   "packageType": "app",
-  "appName": "Baltimore Live TV",
+  "appName": "Baltimore Live v5",
   "appPath": "app/index.html",
   "keys": [
     "MediaPlayPause",
@@ -17,16 +17,6 @@
     "ColorF2Yellow",
     "ColorF3Blue",
     "Info",
-    "Menu",
-    "0",
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9"
+    "Menu"
   ]
 }
