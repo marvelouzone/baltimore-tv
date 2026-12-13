@@ -415,7 +415,9 @@ const Player = {
     this._destroy();
     const t=this.codec(url),v=this._el;
     if(t==='hls'){
-      if(typeof Hls!=='undefined'&&Hls.isSupported()){
+      const _tz=/Tizen/i.test(navigator.userAgent)||typeof webapis!=='undefined';
+      if(_tz){v.src=url;v.load();v.play().catch(()=>{});}
+      else if(typeof Hls!=='undefined'&&Hls.isSupported()){
         this._hls=new Hls({enableWorker:false,maxBufferLength:30,backBufferLength:20});
         this._hls.loadSource(url);
         this._hls.attachMedia(v);
