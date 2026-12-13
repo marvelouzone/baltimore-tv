@@ -1,0 +1,11 @@
+#EXTM3U x-tvg-url="https://epgshare01.online/epgshare01/epg_ripper_US_LOCALS1.xml.gz"
+#EXTINF:-1 tvg-id="WMAR-DT.us_locals1" tvg-chno="2" group-title="Baltimore",ABC 2 WMAR
+https://content.uplynk.com/channel/cf4dfec179064664ae326fa10ff4a43f.m3u8
+#EXTINF:-1 tvg-id="WBAL-DT.us_locals1" tvg-chno="11" group-title="Baltimore",NBC 11 WBAL
+https://content.uplynk.com/channel/f9fd500c186f416fa4a5edeec26b52ae.m3u8
+#EXTINF:-1 tvg-id="WJZ-DT.us_locals1" tvg-chno="13" group-title="Baltimore",CBS 13 WJZ
+https://lineup.cbsivideo.com/playout/8877a7d5-b094-4ac8-bc72-75a5fed68e5b/index.m3u8
+#EXTINF:-1 tvg-id="WMPB-DT.us_locals1" tvg-chno="67" group-title="Baltimore",PBS 67 MPT
+https://2-fss-2.streamhoster.com/pl_138/amlst:201814-1291584/playlist.m3u8
+#EXTINF:-1 tvg-id="Create.us@WMPT" tvg-chno="67.2" group-title="Baltimore",MPT Create
+https://2-fss-1.streamhoster.com/pl_122/amlst:201814-2122456/playlist.m3u8

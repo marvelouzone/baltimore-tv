@@ -2,822 +2,1636 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=1920"/>
+<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, user-scalable=no"/>
 <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:;">
-<title>TizenBrew IPTV</title>
+<title>Baltimore Live TV</title>
 <style>
-/* ── Reset ──────────────────────────────────────────────── */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg0:#0b0b10;--bg1:#13131b;--bg2:#1a1a24;--bg3:#22222e;
-  --acc:#1a8cff;--acc2:rgba(26,140,255,0.15);--acc3:rgba(26,140,255,0.35);
-  --t1:#eaeaf4;--t2:#8c8ca8;--t3:#484860;
-  --ok:#26d97a;--warn:#ffb800;--err:#ff4d55;
-  --gw:200px;--cw:260px;--hh:58px;--sb:36px;
-  --r:8px;--tr:0.16s ease;
-  font-family:'Segoe UI',Arial,sans-serif;
-}
-html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg0);color:var(--t1);font-size:17px}
-
-/* ── Layout ─────────────────────────────────────────────── */
-#root{display:flex;flex-direction:column;width:100%;height:100%}
-
-/* ── Header ─────────────────────────────────────────────── */
-header{
-  display:flex;align-items:center;justify-content:space-between;
-  height:var(--hh);padding:0 28px;flex-shrink:0;
-  background:var(--bg1);border-bottom:1px solid rgba(255,255,255,0.06);
-  z-index:20;
-}
-.logo{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;color:var(--acc)}
-.logo svg{width:26px;height:26px;flex-shrink:0}
-.hdr-center{display:flex;flex-direction:column;align-items:center}
-#now-name{font-size:16px;font-weight:600;max-width:700px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-#now-group{font-size:12px;color:var(--t2)}
-.hdr-right{display:flex;align-items:center;gap:18px}
-#clock{font-size:16px;color:var(--t2);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
-.signal{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--t2)}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--t3)}
-.dot.live{background:var(--ok);box-shadow:0 0 6px var(--ok)}
-
-/* ── Body ───────────────────────────────────────────────── */
-#body{display:flex;flex:1;overflow:hidden}
-
-/* ── Video ──────────────────────────────────────────────── */
-#player-wrap{flex:1;position:relative;background:#000;overflow:hidden}
-#tv{width:100%;height:100%;object-fit:contain;display:block}
-
-/* ── Sidebar ────────────────────────────────────────────── */
-#sidebar{
-  display:flex;width:calc(var(--gw) + var(--cw));flex-shrink:0;
-  background:var(--bg1);border-left:1px solid rgba(255,255,255,0.05);
-  transition:width var(--tr);overflow:hidden;
-}
-#sidebar.hidden{width:0}
-
-/* Group panel */
-#groups{
-  width:var(--gw);flex-shrink:0;
-  background:var(--bg0);border-right:1px solid rgba(255,255,255,0.05);
-  overflow-y:auto;padding:6px 0;
-}
-#groups::-webkit-scrollbar{display:none}
-.g-item{
-  padding:12px 14px;font-size:14px;color:var(--t2);
-  border-left:3px solid transparent;cursor:pointer;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  transition:background var(--tr),color var(--tr),border-color var(--tr);
-}
-.g-item.focused,.g-item:hover{background:var(--acc2);color:var(--t1);border-left-color:var(--acc)}
-.g-item.playing{color:var(--acc);font-weight:600}
-.g-badge{
-  display:inline-block;background:var(--bg3);border-radius:10px;
-  padding:1px 7px;font-size:11px;margin-left:4px;color:var(--t3);float:right;
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #070a10;
+  --panel: rgba(11, 15, 24, 0.92);
+  --card: rgba(255, 255, 255, 0.055);
+  --card-hover: rgba(255, 255, 255, 0.11);
+  --card-focus: rgba(34, 139, 255, 0.24);
+  --card-active: rgba(34, 139, 255, 0.14);
+  --border: rgba(255, 255, 255, 0.10);
+  --accent: #2e9bff;
+  --accent-glow: rgba(46, 155, 255, 0.55);
+  --text: #f5f7fb;
+  --muted: #a6b2c7;
+  --dim: #6f7c93;
+  --live: #2be385;
+  --gold: #ffca45;
+  --err: #ff5b62;
+  font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
-/* Channel panel */
-#channels{flex:1;display:flex;flex-direction:column;overflow:hidden}
-#ch-header{
-  padding:10px 12px 6px;font-size:12px;color:var(--t2);
-  font-weight:600;letter-spacing:0.5px;text-transform:uppercase;flex-shrink:0;
-  border-bottom:1px solid rgba(255,255,255,0.05);
+html, body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #000;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
-#ch-list{flex:1;overflow-y:auto;padding:4px 0}
-#ch-list::-webkit-scrollbar{width:3px}
-#ch-list::-webkit-scrollbar-track{background:transparent}
-#ch-list::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:2px}
-.c-item{
-  display:flex;align-items:center;gap:10px;padding:9px 12px;
-  border-left:3px solid transparent;cursor:pointer;
-  transition:background var(--tr),border-color var(--tr);
-}
-.c-item.focused,.c-item:hover{background:var(--acc2);border-left-color:var(--acc)}
-.c-item.active{background:rgba(26,140,255,0.2);border-left-color:var(--acc)}
-.c-logo{
-  width:36px;height:36px;flex-shrink:0;
-  object-fit:contain;background:var(--bg3);border-radius:4px;
-}
-.c-logo-ph{
-  width:36px;height:36px;flex-shrink:0;
-  background:var(--bg3);border-radius:4px;
-  display:flex;align-items:center;justify-content:center;
-  font-size:11px;color:var(--t3);font-weight:600;
-}
-.c-info{flex:1;min-width:0}
-.c-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.c-grp{font-size:11px;color:var(--t2);margin-top:1px}
-.c-fav{font-size:13px;color:var(--warn);flex-shrink:0}
-.c-num{font-size:11px;color:var(--t3);flex-shrink:0;min-width:24px;text-align:right}
 
-/* ── Loader ─────────────────────────────────────────────── */
-#loader{
-  position:absolute;inset:0;background:rgba(0,0,0,0.75);
-  display:none;flex-direction:column;align-items:center;justify-content:center;
-  gap:18px;z-index:50;
+#stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  background: #000;
+  overflow: hidden;
 }
-.spin{
-  width:44px;height:44px;border:4px solid rgba(255,255,255,0.08);
-  border-top-color:var(--acc);border-radius:50%;
-  animation:spin .7s linear infinite;
-}
-@keyframes spin{to{transform:rotate(360deg)}}
-#loader-txt{color:var(--t2);font-size:15px}
 
-/* ── OSD / Info bar ─────────────────────────────────────── */
-#osd{
-  position:absolute;bottom:0;left:0;right:0;
-  background:linear-gradient(transparent,rgba(0,0,0,0.93));
-  padding:40px 36px 24px;
-  opacity:0;pointer-events:none;transition:opacity .3s;z-index:60;
+/* ── Fullscreen Video Layer ─────────────────────────────────────────── */
+#tv {
+  position: absolute;
+  top: 0; left: 0;
+  width: 1920px;
+  height: 1080px;
+  object-fit: contain;
+  background: #000;
+  display: block;
 }
-#osd.visible{opacity:1}
-#osd-name{font-size:28px;font-weight:700}
-#osd-group{font-size:15px;color:var(--t2);margin-top:3px}
-.osd-hints{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap}
-.hint{
-  display:flex;align-items:center;gap:6px;
-  background:rgba(255,255,255,0.07);border-radius:20px;
-  padding:5px 13px;font-size:12px;color:var(--t2);
-}
-.hk{background:var(--bg3);border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700;color:var(--t1)}
 
-/* ── Volume HUD ─────────────────────────────────────────── */
-#vol-hud{
-  position:absolute;top:80px;right:30px;
-  background:rgba(11,11,16,0.94);border:1px solid rgba(255,255,255,0.09);
-  border-radius:var(--r);padding:12px 18px;min-width:180px;
-  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
-  transform:translateY(-8px);z-index:70;
+/* ── Top-Right Clock + Status Pill (visible when guide or OSD is up) ── */
+#top-bar {
+  position: absolute;
+  top: 32px;
+  right: 48px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 26px;
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  z-index: 40;
+  pointer-events: none;
 }
-#vol-hud.visible{opacity:1;transform:translateY(0)}
-.vol-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.vol-label{font-size:12px;color:var(--t2)}
-#vol-pct{font-size:14px;font-weight:700}
-.vol-track{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
-#vol-bar{height:100%;background:var(--acc);border-radius:2px;transition:width .12s}
+#top-bar.show { opacity: 1; }
+.live-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.live-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+.live-dot.on {
+  background: var(--live);
+  box-shadow: 0 0 12px var(--live);
+}
+.live-dot.err {
+  background: var(--err);
+  box-shadow: 0 0 12px var(--err);
+}
+#clock {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  padding-left: 16px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
 
-/* ── Toast ──────────────────────────────────────────────── */
-#toast{
-  position:absolute;bottom:52px;left:50%;
-  transform:translateX(-50%) translateY(12px);
-  background:rgba(19,19,27,0.97);border:1px solid rgba(255,255,255,0.08);
-  color:var(--t1);padding:11px 22px;border-radius:28px;
-  font-size:15px;pointer-events:none;
-  opacity:0;transition:opacity .25s,transform .25s;z-index:90;white-space:nowrap;
+/* ── Floating Left Guide Drawer (760px wide over live video) ────────── */
+#guide {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 780px;
+  background: linear-gradient(90deg, rgba(8, 11, 18, 0.96) 0%, rgba(11, 16, 26, 0.93) 86%, rgba(11, 16, 26, 0.80) 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  padding: 40px 36px 28px 44px;
+  transform: translateX(0);
+  opacity: 1;
+  transition: transform 0.24s ease, opacity 0.22s ease;
+  z-index: 50;
 }
-#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#guide.closed {
+  transform: translateX(-820px);
+  opacity: 0;
+  pointer-events: none;
+}
 
-/* ── Number indicator ───────────────────────────────────── */
-#num-hud{
-  position:absolute;top:80px;left:50%;transform:translateX(-50%);
-  background:rgba(11,11,16,0.96);border:1px solid rgba(255,255,255,0.1);
-  border-radius:var(--r);padding:12px 28px;font-size:36px;font-weight:700;
-  letter-spacing:6px;opacity:0;transition:opacity .2s;z-index:70;pointer-events:none;
+.guide-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 22px;
+  flex-shrink: 0;
 }
-#num-hud.show{opacity:1}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.brand-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2e9bff 0%, #1555c9 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: -0.02em;
+  box-shadow: 0 8px 24px rgba(46, 155, 255, 0.35);
+}
+.brand-title {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.brand-sub {
+  font-size: 20px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+#guide-meta {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+}
 
-/* ── Status bar ─────────────────────────────────────────── */
-#statusbar{
-  height:var(--sb);background:var(--bg1);border-top:1px solid rgba(255,255,255,0.05);
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 22px;flex-shrink:0;font-size:12px;color:var(--t3);
+/* Optional group filter pills (hidden when single group & no favorites) */
+#tabs {
+  display: none;
+  gap: 12px;
+  margin-bottom: 22px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  flex-shrink: 0;
 }
-.sb-hints{display:flex;gap:16px}
-.sb-hint{display:flex;align-items:center;gap:5px;color:var(--t2)}
-.sk{background:var(--bg3);border-radius:3px;padding:1px 6px;font-size:11px;font-weight:700;color:var(--t1)}
-#ch-count{color:var(--t2)}
+#tabs.visible { display: flex; }
+.tab-pill {
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid transparent;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab-pill.active {
+  color: #fff;
+  background: rgba(46, 155, 255, 0.22);
+  border-color: var(--accent);
+}
 
-/* ── Setup overlay ──────────────────────────────────────── */
-#setup{
-  position:absolute;inset:0;background:var(--bg0);
-  display:none;align-items:center;justify-content:center;z-index:200;
+/* Channel List */
+#ch-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 4px 12px 2px;
 }
-#setup.show{display:flex}
-.setup-card{
-  background:var(--bg1);border:1px solid rgba(255,255,255,0.08);
-  border-radius:14px;padding:44px 52px;width:660px;
-  display:flex;flex-direction:column;gap:22px;
-}
-.setup-logo{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700;color:var(--acc)}
-.setup-sub{font-size:15px;color:var(--t2);line-height:1.6}
-.inp{
-  background:var(--bg2);border:1px solid rgba(255,255,255,0.1);
-  border-radius:var(--r);color:var(--t1);font-size:15px;
-  padding:13px 16px;outline:none;width:100%;transition:border-color .2s;
-}
-.inp:focus{border-color:var(--acc)}
-.hint-txt{font-size:12px;color:var(--t3)}
-.btn{
-  background:var(--acc);color:#fff;border:none;border-radius:var(--r);
-  font-size:16px;font-weight:600;padding:13px;cursor:pointer;
-  transition:background .2s;
-}
-.btn:hover{background:#0070d4}
-</style>
+#ch-list::-webkit-scrollbar { width: 6px; }
+#ch-list::-webkit-scrollbar-track { background: transparent; }
+#ch-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 3px; }
 
-<style>
-/* ── TV legibility overrides ─────────────────────────────── */
-html,body{font-size:26px}
-.logo{font-size:30px}
-#now-name{font-size:34px;max-width:1100px}
-#now-group{font-size:22px}
-#clock{font-size:26px;min-width:90px}
-.g-item{padding:20px 24px;font-size:30px}
-.c-item{padding:14px}
-.c-logo,.c-logo-ph{width:74px;height:74px}
-.c-logo-ph{font-size:22px}
-.c-name{font-size:32px}
-.c-grp{font-size:20px}
-.c-num{font-size:22px;min-width:56px}
-.c-fav{font-size:24px}
-#loader-txt{font-size:26px}
-#statusbar{font-size:20px}
-#ch-count{font-size:22px;font-weight:600;color:var(--t1)}
-.osd-hints{display:none}
-.sb-hints{display:none}
-#osd-name{font-size:44px}
-#osd-group{font-size:24px}
-#setup-sub,.setup-sub{font-size:24px}
+.ch-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+  min-height: 124px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 3px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  flex-shrink: 0;
+}
+.ch-card.playing {
+  background: var(--card-active);
+  border-color: rgba(46, 155, 255, 0.45);
+}
+.ch-card.focused {
+  background: var(--card-focus);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px var(--accent-glow), 0 12px 28px rgba(0, 0, 0, 0.45);
+  transform: scale(1.015);
+}
+
+.ch-badge {
+  width: 96px;
+  height: 82px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.ch-badge-num {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.0;
+  font-variant-numeric: tabular-nums;
+}
+.ch-badge-net {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.92;
+  margin-top: 4px;
+}
+
+.net-abc { background: linear-gradient(145deg, #1b3f82 0%, #0e2148 100%); border: 1px solid rgba(255, 206, 84, 0.5); }
+.net-nbc { background: linear-gradient(145deg, #0d6e7a 0%, #0a3c5c 100%); border: 1px solid rgba(84, 224, 214, 0.45); }
+.net-cbs { background: linear-gradient(145deg, #1857c7 0%, #0b2b6b 100%); border: 1px solid rgba(114, 178, 255, 0.5); }
+.net-pbs { background: linear-gradient(145deg, #273e8e 0%, #131f4c 100%); border: 1px solid rgba(154, 178, 255, 0.45); }
+.net-crt { background: linear-gradient(145deg, #146c52 0%, #0a3a2c 100%); border: 1px solid rgba(82, 229, 176, 0.45); }
+.net-def { background: linear-gradient(145deg, #2c3548 0%, #1a202d 100%); border: 1px solid rgba(255, 255, 255, 0.16); }
+
+.ch-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ch-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ch-name {
+  font-size: 31px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-live-tag {
+  font-size: 16px;
+  font-weight: 800;
+  color: #062816;
+  background: var(--live);
+  border-radius: 6px;
+  padding: 3px 9px;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+.ch-fav-star {
+  font-size: 24px;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.ch-show {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-time-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 3px;
+}
+.ch-prog-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.ch-prog-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+}
+.ch-time-txt {
+  font-size: 17px;
+  color: var(--dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-foot {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 19px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.keys-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.k-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+  margin-right: 6px;
+}
+
+/* ── Bottom Fullscreen OSD Info Banner ──────────────────────────────── */
+#osd {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 84px 64px 44px 64px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(5, 8, 14, 0.86) 35%, rgba(5, 8, 14, 0.96) 100%);
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+  z-index: 45;
+}
+#osd.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.osd-row {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+#osd-badge {
+  width: 112px;
+  height: 94px;
+}
+.osd-main {
+  flex: 1;
+  min-width: 0;
+}
+.osd-top {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+}
+#osd-name {
+  font-size: 46px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+#osd-engine {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+#osd-show {
+  font-size: 30px;
+  font-weight: 600;
+  color: #e4ebf7;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#osd-desc {
+  font-size: 21px;
+  color: var(--muted);
+  margin-top: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.osd-meta {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 14px;
+}
+#osd-prog-wrap {
+  width: 420px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  display: none;
+}
+#osd-prog-fill {
+  height: 100%;
+  background: var(--accent);
+}
+#osd-time {
+  font-size: 20px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#osd-next {
+  font-size: 22px;
+  color: #c7d4ea;
+  margin-left: auto;
+}
+
+/* ── Loader & Error Overlay ─────────────────────────────────────────── */
+#loader {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 34px 48px;
+  border-radius: 22px;
+  background: rgba(8, 12, 20, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 60;
+  pointer-events: none;
+}
+#loader.show { display: flex; }
+.spin {
+  width: 56px;
+  height: 56px;
+  border: 5px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#loader-txt {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ── Number Jump HUD ────────────────────────────────────────────────── */
+#num-hud {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 18px 44px;
+  border-radius: 18px;
+  background: rgba(8, 12, 20, 0.94);
+  border: 2px solid var(--accent);
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  z-index: 80;
+  pointer-events: none;
+}
+#num-hud.show { opacity: 1; }
+
+/* ── Toast Notification ─────────────────────────────────────────────── */
+#toast {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  padding: 16px 32px;
+  border-radius: 999px;
+  background: rgba(12, 18, 30, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 26px;
+  font-weight: 600;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  z-index: 90;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ── Optional Playlist URL Modal (YELLOW button) ────────────────────── */
+#setup {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(4, 7, 12, 0.88);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 120;
+}
+#setup.show { display: flex; }
+.setup-card {
+  width: 820px;
+  padding: 44px 52px;
+  border-radius: 22px;
+  background: #101624;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.setup-title { font-size: 36px; font-weight: 800; color: #fff; }
+.setup-sub { font-size: 23px; color: var(--muted); line-height: 1.45; }
+.setup-inp {
+  width: 100%;
+  padding: 18px 22px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: #080c14;
+  color: #fff;
+  font-size: 24px;
+  outline: none;
+}
+.setup-inp:focus { border-color: var(--accent); }
+.setup-btns { display: flex; gap: 16px; }
+.setup-btn {
+  flex: 1;
+  padding: 18px 24px;
+  border-radius: 12px;
+  border: none;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.setup-btn.primary { background: var(--accent); color: #fff; }
+.setup-btn.secondary { background: rgba(255, 255, 255, 0.12); color: #fff; }
 </style>
 </head>
 <body>
-<div id="root">
+<div id="stage">
+  <video id="tv" autoplay playsinline></video>
 
-  <!-- Header -->
-  <header>
-    <div class="logo">
-      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="4" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M8 20h8M12 18v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-        <polygon points="10,8.5 16,12 10,15.5" fill="currentColor"/>
-      </svg>
-      IPTV
+  <!-- Top-Right Live Status + Clock -->
+  <div id="top-bar" class="show">
+    <div class="live-pill">
+      <div class="live-dot" id="live-dot"></div>
+      <span id="live-txt">Ready</span>
     </div>
-    <div class="hdr-center">
-      <div id="now-name">No channel selected</div>
-      <div id="now-group">Press GREEN to add module • RED to load playlist</div>
-    </div>
-    <div class="hdr-right">
-      <div class="signal"><div class="dot" id="live-dot"></div><span id="live-txt">Idle</span></div>
-      <div id="clock">00:00</div>
-    </div>
-  </header>
-
-  <!-- Body -->
-  <div id="body">
-
-    <!-- Player -->
-    <div id="player-wrap">
-      <video id="tv" autoplay playsinline></video>
-
-      <!-- Loader -->
-      <div id="loader">
-        <div class="spin"></div>
-        <div id="loader-txt">Loading...</div>
-      </div>
-
-      <!-- OSD Info -->
-      <div id="osd">
-        <div id="osd-name"></div>
-        <div id="osd-group"></div>
-        <div class="osd-hints">
-          <div class="hint"><span class="hk">CH ▲▼</span> Next / Prev</div>
-          <div class="hint"><span class="hk">◀▶</span> Groups / Channels</div>
-          <div class="hint"><span class="hk">BLUE</span> Favorite</div>
-          <div class="hint"><span class="hk">RED</span> Load Playlist</div>
-          <div class="hint"><span class="hk">INFO</span> Toggle OSD</div>
-          <div class="hint"><span class="hk">BACK</span> Show Sidebar</div>
-          <div class="hint"><span class="hk">0-9</span> Jump Channel</div>
-        </div>
-      </div>
-
-      <!-- Volume HUD -->
-      <div id="vol-hud">
-        <div class="vol-row">
-          <span class="vol-label">Volume</span>
-          <span id="vol-pct">80%</span>
-        </div>
-        <div class="vol-track"><div id="vol-bar" style="width:80%"></div></div>
-      </div>
-
-      <!-- Number jump HUD -->
-      <div id="num-hud">—</div>
-    </div>
-
-    <!-- Sidebar -->
-    <aside id="sidebar">
-      <div id="groups"></div>
-      <div id="channels">
-        <div id="ch-header">Channels</div>
-        <div id="ch-list"></div>
-      </div>
-    </aside>
-
-  </div><!-- /body -->
-
-  <!-- Status bar -->
-  <div id="statusbar">
-    <div class="sb-hints">
-      <div class="sb-hint"><span class="sk">▲▼</span> Navigate</div>
-      <div class="sb-hint"><span class="sk">◀</span> Groups</div>
-      <div class="sb-hint"><span class="sk">▶</span> Channels</div>
-      <div class="sb-hint"><span class="sk">OK</span> Play</div>
-      <div class="sb-hint"><span class="sk">BACK</span> Sidebar</div>
-      <div class="sb-hint"><span class="sk">🔴</span> Playlist</div>
-      <div class="sb-hint"><span class="sk">🔵</span> Fav</div>
-    </div>
-    <div id="ch-count">0 channels</div>
+    <div id="clock">--:--</div>
   </div>
+
+  <!-- Floating Channel Guide Drawer -->
+  <aside id="guide">
+    <div class="guide-head">
+      <div class="brand">
+        <div class="brand-mark">TV</div>
+        <div>
+          <div class="brand-title">Baltimore Live</div>
+          <div class="brand-sub" id="guide-sub">Local HD Channels</div>
+        </div>
+      </div>
+      <div id="guide-meta">5 channels</div>
+    </div>
+
+    <div id="tabs"></div>
+    <div id="ch-list"></div>
+
+    <div class="guide-foot">
+      <div class="keys-row">
+        <span><span class="k-badge">▲▼</span>Browse</span>
+        <span><span class="k-badge">OK</span>Watch</span>
+        <span><span class="k-badge">CH±</span>Zap</span>
+        <span><span class="k-badge">BACK</span>Hide</span>
+      </div>
+      <span id="source-tag">v1.0.4</span>
+    </div>
+  </aside>
+
+  <!-- Bottom Fullscreen OSD Banner -->
+  <div id="osd">
+    <div class="osd-row">
+      <div class="ch-badge net-def" id="osd-badge">
+        <div class="ch-badge-num" id="osd-num">--</div>
+        <div class="ch-badge-net" id="osd-net">TV</div>
+      </div>
+      <div class="osd-main">
+        <div class="osd-top">
+          <div id="osd-name">Baltimore Live</div>
+          <div id="osd-engine"></div>
+        </div>
+        <div id="osd-show"></div>
+        <div id="osd-desc"></div>
+        <div class="osd-meta">
+          <div id="osd-prog-wrap"><div id="osd-prog-fill" style="width:0%"></div></div>
+          <div id="osd-time"></div>
+          <div id="osd-next"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loader">
+    <div class="spin"></div>
+    <div id="loader-txt">Tuning…</div>
+  </div>
+
+  <!-- Number Entry HUD -->
+  <div id="num-hud"></div>
 
   <!-- Toast -->
   <div id="toast"></div>
 
-  <!-- Setup overlay -->
+  <!-- Optional Playlist URL Editor -->
   <div id="setup">
     <div class="setup-card">
-      <div class="setup-logo">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-          <rect x="2" y="4" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/>
-          <polygon points="10,8.5 16,12 10,15.5" fill="currentColor"/>
-        </svg>
-        TizenBrew IPTV
+      <div class="setup-title">Playlist Source</div>
+      <div class="setup-sub">Leave default for your Mac server, or enter another M3U playlist URL.</div>
+      <input class="setup-inp" id="setup-inp" type="url" autocomplete="off"/>
+      <div class="setup-btns">
+        <button class="setup-btn primary" id="setup-save">Load Playlist</button>
+        <button class="setup-btn secondary" id="setup-reset">Use Default</button>
+        <button class="setup-btn secondary" id="setup-cancel">Cancel</button>
       </div>
-      <div class="setup-sub">Enter your M3U / M3U8 playlist URL to start watching IPTV on your Samsung Smart TV.</div>
-      <input class="inp" id="setup-inp" type="url" placeholder="http://your-iptv-provider.com/playlist.m3u8" autocomplete="off"/>
-      <div class="hint-txt">Example: http://provider.com/get.php?username=xxx&password=yyy&type=m3u_plus&output=m3u8</div>
-      <button class="btn" id="setup-btn">▶  Load Playlist</button>
     </div>
   </div>
+</div>
 
-</div><!-- /root -->
-
-<!-- CDN Libraries: hls.js + mpegts.js (loaded from jsdelivr CDN) -->
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
-
+<!-- Optional fallback HLS library for non-native webviews -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js" async></script>
 <script>
 'use strict';
-const DEFAULT_URL='http://10.1.10.162:8080/baltimore.m3u';
-/* ═══════════════════════════════════════════════════════════════
-   TizenBrew IPTV — Single-file application
-   Target: Samsung UA43TU7000KXXD (Tizen 5.5, TizenBrew 2.0.5)
-   ═══════════════════════════════════════════════════════════════ */
 
-// ── Storage ──────────────────────────────────────────────────────────
-const S = {
-  g(k,d=null){try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):d}catch{return d}},
-  s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
-  getUrl()    {return this.g('iptv_url','')},
-  setUrl(u)   {this.s('iptv_url',u)},
-  getFavs()   {return this.g('iptv_favs',[])},
-  addFav(id)  {const f=this.getFavs();if(!f.includes(id)){f.push(id);this.s('iptv_favs',f)}},
-  delFav(id)  {this.s('iptv_favs',this.getFavs().filter(x=>x!==id))},
-  isFav(id)   {return this.getFavs().includes(id)},
-  getLast()   {return this.g('iptv_last',null)},
-  setLast(ch) {this.s('iptv_last',ch)},
-  getVol()    {return this.g('iptv_vol',0.8)},
-  setVol(v)   {this.s('iptv_vol',v)},
+var APP_VERSION = 'v1.0.4';
+var DEFAULT_M3U_URL = 'http://10.1.10.162:8080/baltimore.m3u';
+var DEFAULT_EPG_URL = 'http://10.1.10.162:8080/epg.json';
+
+/* Embedded verified Baltimore broadcast streams — instant fallback if LAN server is offline */
+var FALLBACK_CHANNELS = [
+  {
+    id: 'WMAR-DT.us_locals1',
+    tvgId: 'WMAR-DT.us_locals1',
+    chno: '2',
+    group: 'Baltimore',
+    name: 'ABC 2 WMAR',
+    url: 'https://content.uplynk.com/channel/cf4dfec179064664ae326fa10ff4a43f.m3u8'
+  },
+  {
+    id: 'WBAL-DT.us_locals1',
+    tvgId: 'WBAL-DT.us_locals1',
+    chno: '11',
+    group: 'Baltimore',
+    name: 'NBC 11 WBAL',
+    url: 'https://content.uplynk.com/channel/f9fd500c186f416fa4a5edeec26b52ae.m3u8'
+  },
+  {
+    id: 'WJZ-DT.us_locals1',
+    tvgId: 'WJZ-DT.us_locals1',
+    chno: '13',
+    group: 'Baltimore',
+    name: 'CBS 13 WJZ',
+    url: 'https://lineup.cbsivideo.com/playout/8877a7d5-b094-4ac8-bc72-75a5fed68e5b/index.m3u8'
+  },
+  {
+    id: 'WMPB-DT.us_locals1',
+    tvgId: 'WMPB-DT.us_locals1',
+    chno: '67',
+    group: 'Baltimore',
+    name: 'PBS 67 MPT',
+    url: 'https://2-fss-2.streamhoster.com/pl_138/amlst:201814-1291584/playlist.m3u8'
+  },
+  {
+    id: 'Create.us@WMPT',
+    tvgId: 'Create.us@WMPT',
+    chno: '67.2',
+    group: 'Baltimore',
+    name: 'MPT Create',
+    url: 'https://2-fss-1.streamhoster.com/pl_122/amlst:201814-2122456/playlist.m3u8'
+  }
+];
+
+function $(id) { return document.getElementById(id); }
+
+function escHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtTime(epochSec) {
+  if (!epochSec) return '';
+  var d = new Date(epochSec * 1000);
+  var h = d.getHours();
+  var m = d.getMinutes();
+  var ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return h + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+}
+
+function netMeta(ch) {
+  var name = (ch.name || '').toUpperCase();
+  var num = ch.chno || '';
+  if (name.indexOf('ABC') !== -1 || name.indexOf('WMAR') !== -1) return { cls: 'net-abc', tag: 'ABC', num: num || '2' };
+  if (name.indexOf('NBC') !== -1 || name.indexOf('WBAL') !== -1) return { cls: 'net-nbc', tag: 'NBC', num: num || '11' };
+  if (name.indexOf('CBS') !== -1 || name.indexOf('WJZ') !== -1) return { cls: 'net-cbs', tag: 'CBS', num: num || '13' };
+  if (name.indexOf('CREATE') !== -1) return { cls: 'net-crt', tag: 'CREATE', num: num || '67.2' };
+  if (name.indexOf('PBS') !== -1 || name.indexOf('MPT') !== -1 || name.indexOf('WMPB') !== -1) return { cls: 'net-pbs', tag: 'PBS', num: num || '67' };
+  if (name.indexOf('FOX') !== -1 || name.indexOf('WBFF') !== -1) return { cls: 'net-abc', tag: 'FOX', num: num || '45' };
+  if (name.indexOf('CW') !== -1 || name.indexOf('WNUV') !== -1) return { cls: 'net-crt', tag: 'CW', num: num || '54' };
+  return { cls: 'net-def', tag: 'LIVE', num: num || 'TV' };
+}
+
+/* ── Persistent Storage (deterministic keys) ────────────────────────── */
+var Store = {
+  get: function(k, defVal) {
+    try {
+      var raw = localStorage.getItem(k);
+      return raw !== null ? JSON.parse(raw) : defVal;
+    } catch (e) {
+      return defVal;
+    }
+  },
+  set: function(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  },
+  getCustomUrl: function() { return this.get('btv_custom_url', ''); },
+  setCustomUrl: function(u) { this.set('btv_custom_url', u || ''); },
+  getFavs: function() { return this.get('btv_favs_v2', []); },
+  toggleFav: function(id) {
+    var favs = this.getFavs();
+    var idx = favs.indexOf(id);
+    if (idx >= 0) { favs.splice(idx, 1); this.set('btv_favs_v2', favs); return false; }
+    favs.push(id);
+    this.set('btv_favs_v2', favs);
+    return true;
+  },
+  isFav: function(id) { return this.getFavs().indexOf(id) >= 0; },
+  getLastId: function() { return this.get('btv_last_id', ''); },
+  setLastId: function(id) { this.set('btv_last_id', id || ''); }
 };
 
-// ── M3U Parser ────────────────────────────────────────────────────────
-const Parser = {
-  parse(txt){
-    const lines=txt.split('\n').map(l=>l.trim()).filter(Boolean);
-    const chs=[];let cur=null;
-    for(const line of lines){
-      if(line.startsWith('#EXTINF:')){cur=this._inf(line);}
-      else if(!line.startsWith('#')&&cur){cur.url=line;chs.push(cur);cur=null;}
+/* ── Fetch with Timeout (ES2018-safe, XHR-backed for older Tizen) ───── */
+function fetchText(url, timeoutMs) {
+  return new Promise(function(resolve, reject) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.timeout = timeoutMs || 4500;
+    xhr.onload = function() {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(xhr.responseText);
+      } else {
+        reject(new Error('HTTP ' + xhr.status));
+      }
+    };
+    xhr.onerror = function() { reject(new Error('Network error')); };
+    xhr.ontimeout = function() { reject(new Error('Timeout')); };
+    try { xhr.send(); } catch (e) { reject(e); }
+  });
+}
+
+/* ── M3U Parser ─────────────────────────────────────────────────────── */
+var M3U = {
+  parse: function(txt) {
+    var lines = String(txt || '').replace(/\r/g, '').split('\n');
+    var list = [];
+    var cur = null;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      if (line.indexOf('#EXTINF:') === 0) {
+        cur = this._parseExtInf(line);
+      } else if (line.charAt(0) !== '#' && cur) {
+        cur.url = line;
+        if (!cur.id) cur.id = cur.tvgId || cur.url;
+        list.push(cur);
+        cur = null;
+      }
     }
-    return chs;
+    return list;
   },
-  _inf(line){
-    const ch={id:'c'+Math.random().toString(36).slice(2,10),name:'',logo:'',group:'General',url:'',fav:false};
-    const m=line.match(/^#EXTINF:(-?\d+(?:\.\d+)?)(.*),(.*)$/);
-    if(!m)return ch;
-    ch.name=(m[3]||'').trim();
-    const a=m[2];
-    const lg=a.match(/tvg-logo="([^"]*)"/i);
-    const gr=a.match(/group-title="([^"]*)"/i);
-    if(lg)ch.logo=lg[1];
-    if(gr&&gr[1].trim())ch.group=gr[1].trim();
+  _parseExtInf: function(line) {
+    var ch = { id: '', tvgId: '', chno: '', group: 'Baltimore', name: '', url: '' };
+    var comma = line.lastIndexOf(',');
+    var meta = comma >= 0 ? line.slice(0, comma) : line;
+    ch.name = comma >= 0 ? line.slice(comma + 1).trim() : 'Channel';
+    var mId = meta.match(/tvg-id="([^"]*)"/i);
+    var mNo = meta.match(/tvg-chno="([^"]*)"/i);
+    var mGr = meta.match(/group-title="([^"]*)"/i);
+    if (mId && mId[1].trim()) { ch.tvgId = mId[1].trim(); ch.id = ch.tvgId; }
+    if (mNo && mNo[1].trim()) ch.chno = mNo[1].trim();
+    if (mGr && mGr[1].trim()) ch.group = mGr[1].trim();
     return ch;
-  },
-  groups(chs){
-    return chs.reduce((o,c)=>{(o[c.group]=o[c.group]||[]).push(c);return o},{});
-  },
-  async fetch(url){
-    const r=await fetch(url,{cache:'no-store'});
-    if(!r.ok)throw new Error(`HTTP ${r.status}`);
-    return this.parse(await r.text());
-  },
+  }
 };
 
-// ── Player Engine ─────────────────────────────────────────────────────
-const Player = {
-  _el:null,_hls:null,_mts:null,_avp:false,
-  _onReady:null,_onEnd:null,_onErr:null,
-  init(el,cb={}){
-    this._el=el;
-    this._onReady=cb.onReady||null;
-    this._onEnd=cb.onEnd||null;
-    this._onErr=cb.onErr||null;
-    el.addEventListener('canplay',()=>this._onReady&&this._onReady());
-    el.addEventListener('ended', ()=>this._onEnd&&this._onEnd());
-    el.addEventListener('error', e=>this._onErr&&this._onErr(e));
-  },
-  codec(url){
-    if(!url)return'direct';
-    const u=url.toLowerCase().split('?')[0];
-    if(u.includes('.m3u8'))return'hls';
-    if(u.endsWith('.ts'))  return'ts';
-    if(u.includes('.mpd')) return'dash';
-    if(u.startsWith('rtmp://'))return'rtmp';
-    if(u.startsWith('rtsp://'))return'rtsp';
-    return'direct';
-  },
-  _avpOk(){return typeof webapis!=='undefined'&&webapis.avplay},
-  load(url){
-    this._destroy();
-    const t=this.codec(url),v=this._el;
-    if(t==='hls'){
-      const _tz=/Tizen/i.test(navigator.userAgent)||typeof webapis!=='undefined';
-      if(_tz){v.src=url;v.load();v.play().catch(()=>{});}
-      else if(typeof Hls!=='undefined'&&Hls.isSupported()){
-        this._hls=new Hls({enableWorker:false,maxBufferLength:30,backBufferLength:20});
-        this._hls.loadSource(url);
-        this._hls.attachMedia(v);
-        this._hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
-        this._hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&this._onErr)this._onErr(d);});
-      }else{v.src=url;v.load();v.play().catch(()=>{});}
-    }else if(t==='ts'&&typeof mpegts!=='undefined'&&mpegts.isSupported()){
-      this._mts=mpegts.createPlayer({type:'mpegts',url,isLive:true},{enableWorker:false});
-      this._mts.attachMediaElement(v);
-      this._mts.load();this._mts.play();
-      this._mts.on(mpegts.Events.ERROR,(a,b)=>{if(this._onErr)this._onErr({a,b});});
-    }else if((t==='rtmp'||t==='rtsp'||t==='dash')&&this._avpOk()){
-      this._avp=true;
-      try{
-        webapis.avplay.open(url);
-        webapis.avplay.setListener({
-          onbufferingcomplete:()=>{if(this._onReady)this._onReady();},
-          onerror:e=>{if(this._onErr)this._onErr(e);},
-          onstreamcompleted:()=>{if(this._onEnd)this._onEnd();},
-          oncurrentplaytime:()=>{},onbufferingstart:()=>{},onbufferingprogress:()=>{},onevent:()=>{},ondrmevent:()=>{},
-        });
-        webapis.avplay.prepare();webapis.avplay.play();
-      }catch(e){this._avp=false;v.src=url;v.load();v.play().catch(()=>{});}
-    }else{v.src=url;v.load();v.play().catch(()=>{});}
-  },
-  play() {if(this._avp){try{webapis.avplay.play();}catch{}}else this._el&&this._el.play().catch(()=>{});},
-  pause(){if(this._avp){try{webapis.avplay.pause();}catch{}}else this._el&&this._el.pause();},
-  stop() {
-    if(this._avp){try{webapis.avplay.stop();webapis.avplay.close();}catch{}this._avp=false;}
-    else if(this._el){this._el.pause();this._el.removeAttribute('src');this._el.load();}
-  },
-  playing(){if(this._avp)return true;return this._el&&!this._el.paused&&!this._el.ended;},
-  vol(v){if(this._el)this._el.volume=Math.max(0,Math.min(1,v));},
-  _destroy(){
-    this.stop();
-    if(this._hls){this._hls.destroy();this._hls=null;}
-    if(this._mts){this._mts.destroy();this._mts=null;}
-  },
-};
+/* ── Dual-Engine Player (Tizen Native HLS primary + hls.js fallback) ── */
+var Player = {
+  el: null,
+  hls: null,
+  mode: 'idle',
+  currentUrl: '',
+  triedFallback: false,
+  retryTimer: null,
+  cb: {},
 
-// ── Remote Handler ────────────────────────────────────────────────────
-const Remote = {
-  _h:{},_buf:'',_bt:null,
-  KEYS:{UP:38,DN:40,LT:37,RT:39,OK:13,BACK:10009,EXIT:10182,
-    PLAY:415,PAUSE:19,PP:10252,STOP:413,FF:417,RW:412,
-    CHU:427,CHD:428,VU:447,VD:448,MUTE:449,
-    RED:403,GRN:404,YLW:405,BLU:406,INFO:457,MENU:10135},
-  init(h){
-    this._h=h;
-    if(typeof tizen!=='undefined'){
-      ['MediaPlay','MediaPause','MediaStop','MediaFastForward','MediaRewind',
-       'MediaPlayPause','ChannelUp','ChannelDown','VolumeUp','VolumeDown','VolumeMute',
-       'ColorF0Red','ColorF1Green','ColorF2Yellow','ColorF3Blue','Info','Menu','Exit']
-      .forEach(k=>{try{tizen.tvinputdevice.registerKey(k);}catch{}});
+  isTizen: function() {
+    return /Tizen/i.test(navigator.userAgent) ||
+      typeof tizen !== 'undefined' ||
+      typeof webapis !== 'undefined';
+  },
+
+  init: function(videoEl, callbacks) {
+    var self = this;
+    this.el = videoEl;
+    this.cb = callbacks || {};
+
+    var markPlaying = function() {
+      if (self.currentUrl && self.cb.onPlaying) {
+        self.cb.onPlaying(self.mode);
+      }
+    };
+    videoEl.addEventListener('playing', markPlaying);
+    videoEl.addEventListener('canplay', markPlaying);
+    videoEl.addEventListener('waiting', function() {
+      if (self.currentUrl && self.cb.onBuffering) self.cb.onBuffering();
+    });
+    videoEl.addEventListener('error', function() {
+      if (!self.currentUrl) return;
+      var code = (videoEl.error && videoEl.error.code) ? videoEl.error.code : 0;
+      self._handleFailure('Media error ' + code);
+    });
+  },
+
+  load: function(url) {
+    this._cleanup();
+    this.currentUrl = url;
+    this.triedFallback = false;
+
+    if (this.isTizen()) {
+      // TizenBrew webview: native HLS <video src> first (per architecture)
+      this._startNative(url);
+    } else if (this.el.canPlayType && this.el.canPlayType('application/vnd.apple.mpegurl')) {
+      this._startNative(url);
+    } else if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+      this._startHlsJs(url);
+    } else {
+      this._startNative(url);
     }
-    document.addEventListener('keydown',this._key.bind(this));
   },
-  _key(e){
-    const c=e.keyCode,K=this.KEYS;
-    // Number buffering
-    if(c>=48&&c<=57){
-      e.preventDefault();
-      this._buf+=(c-48);
-      document.getElementById('num-hud').textContent=this._buf;
-      document.getElementById('num-hud').classList.add('show');
-      clearTimeout(this._bt);
-      this._bt=setTimeout(()=>{
-        if(this._h.num)this._h.num(parseInt(this._buf,10));
-        this._buf='';
-        document.getElementById('num-hud').classList.remove('show');
-      },1300);
+
+  _startNative: function(url) {
+    var self = this;
+    var v = this.el;
+    this.mode = 'native';
+    v.muted = false;
+    v.src = url;
+    v.load();
+    var p = v.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function(err) {
+        if (err && err.name === 'NotAllowedError') {
+          v.muted = true;
+          v.play().catch(function() {});
+          if (self.cb.onMutedAutoplay) self.cb.onMutedAutoplay();
+        }
+      });
+    }
+  },
+
+  _startHlsJs: function(url) {
+    var self = this;
+    var v = this.el;
+    this.mode = 'hls.js';
+    try {
+      this.hls = new Hls({
+        enableWorker: false,
+        lowLatencyMode: false,
+        maxBufferLength: 30,
+        backBufferLength: 15
+      });
+      this.hls.loadSource(url);
+      this.hls.attachMedia(v);
+      this.hls.on(Hls.Events.MANIFEST_PARSED, function() {
+        var p = v.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(function(err) {
+            if (err && err.name === 'NotAllowedError') {
+              v.muted = true;
+              v.play().catch(function() {});
+              if (self.cb.onMutedAutoplay) self.cb.onMutedAutoplay();
+            }
+          });
+        }
+      });
+      this.hls.on(Hls.Events.ERROR, function(_ev, data) {
+        if (data && data.fatal) {
+          self._handleFailure('HLS ' + (data.details || data.type || 'error'));
+        }
+      });
+    } catch (e) {
+      this._handleFailure('HLS init error');
+    }
+  },
+
+  _handleFailure: function(reason) {
+    var self = this;
+    var url = this.currentUrl;
+    if (!url) return;
+
+    // Cross-engine fallback once before reporting error
+    if (!this.triedFallback) {
+      this.triedFallback = true;
+      if (this.mode === 'native' && typeof Hls !== 'undefined' && Hls.isSupported()) {
+        this._cleanupMediaOnly();
+        if (this.cb.onStatus) this.cb.onStatus('Switching to HLS.js…');
+        this._startHlsJs(url);
+        return;
+      }
+      if (this.mode === 'hls.js') {
+        this._cleanupMediaOnly();
+        if (this.cb.onStatus) this.cb.onStatus('Switching to native player…');
+        this._startNative(url);
+        return;
+      }
+    }
+
+    if (this.cb.onError) this.cb.onError(reason);
+
+    // One gentle auto-retry after 4s for transient live-stream hiccups
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(function() {
+      if (self.currentUrl === url) {
+        self.load(url);
+      }
+    }, 4500);
+  },
+
+  togglePause: function() {
+    if (!this.el) return;
+    if (this.el.muted) { this.el.muted = false; return; }
+    if (this.el.paused) this.el.play().catch(function() {});
+    else this.el.pause();
+  },
+
+  _cleanupMediaOnly: function() {
+    if (this.hls) {
+      try { this.hls.destroy(); } catch (e) {}
+      this.hls = null;
+    }
+    if (this.el) {
+      try {
+        this.el.pause();
+        this.el.removeAttribute('src');
+        this.el.load();
+      } catch (e) {}
+    }
+  },
+
+  _cleanup: function() {
+    clearTimeout(this.retryTimer);
+    this.currentUrl = '';
+    this._cleanupMediaOnly();
+  }
+};
+
+/* ── Application Controller ─────────────────────────────────────────── */
+var App = {
+  allChannels: [],
+  epg: {},
+  tabs: ['Baltimore'],
+  tabIdx: 0,
+  focusIdx: 0,
+  active: null,
+  guideOpen: true,
+  setupOpen: false,
+  sourceLabel: 'Embedded',
+  numBuf: '',
+  numTimer: null,
+  osdTimer: null,
+  toastTimer: null,
+
+  start: function() {
+    var self = this;
+    this._registerKeys();
+    this._bindEvents();
+    this._startClock();
+
+    Player.init($('tv'), {
+      onPlaying: function(mode) {
+        self._hideLoader();
+        self._setStatus('LIVE', 'on');
+        $('osd-engine').textContent = mode === 'native' ? 'HD · Native' : 'HD · HLS';
+      },
+      onBuffering: function() {
+        self._setStatus('Buffering', 'off');
+      },
+      onStatus: function(msg) {
+        self._showLoader(msg);
+      },
+      onMutedAutoplay: function() {
+        self.toast('Press OK to unmute');
+      },
+      onError: function(reason) {
+        self._hideLoader();
+        self._setStatus('Reconnecting', 'err');
+        self.toast('Stream issue (' + reason + ') — retrying…');
+      }
+    });
+
+    this.refreshAll(true);
+    setInterval(function() { self.fetchEpg(); }, 60000);
+  },
+
+  _registerKeys: function() {
+    if (typeof tizen !== 'undefined' && tizen.tvinputdevice) {
+      var keys = [
+        'MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop',
+        'ChannelUp', 'ChannelDown',
+        'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue',
+        'Info', 'Menu', 'Exit',
+        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'
+      ];
+      for (var i = 0; i < keys.length; i++) {
+        try { tizen.tvinputdevice.registerKey(keys[i]); } catch (e) {}
+      }
+    }
+  },
+
+  _bindEvents: function() {
+    var self = this;
+    document.addEventListener('keydown', function(e) { self._onKey(e); });
+
+    $('setup-save').addEventListener('click', function() {
+      var val = $('setup-inp').value.trim();
+      Store.setCustomUrl(val);
+      self._closeSetup();
+      self.refreshAll(false);
+    });
+    $('setup-reset').addEventListener('click', function() {
+      Store.setCustomUrl('');
+      self._closeSetup();
+      self.refreshAll(false);
+    });
+    $('setup-cancel').addEventListener('click', function() {
+      self._closeSetup();
+    });
+    $('setup-inp').addEventListener('keydown', function(e) {
+      if (e.keyCode === 13) $('setup-save').click();
+      if (e.keyCode === 27 || e.keyCode === 10009) self._closeSetup();
+    });
+  },
+
+  _startClock: function() {
+    var tick = function() {
+      var d = new Date();
+      var h = d.getHours();
+      var m = d.getMinutes();
+      var ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      if (h === 0) h = 12;
+      $('clock').textContent = h + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+    };
+    tick();
+    setInterval(tick, 10000);
+  },
+
+  refreshAll: function(autoTune) {
+    var self = this;
+    var targetUrl = Store.getCustomUrl() || DEFAULT_M3U_URL;
+    this._showLoader('Loading Baltimore channels…');
+
+    fetchText(targetUrl, 4500)
+      .then(function(txt) {
+        var parsed = M3U.parse(txt);
+        if (!parsed.length) throw new Error('Empty playlist');
+        self.sourceLabel = 'LAN Live · ' + APP_VERSION;
+        self._applyChannels(parsed, autoTune);
+      })
+      .catch(function() {
+        // Fallback immediately to embedded verified Baltimore channels — never 0 channels!
+        self.sourceLabel = 'Built-in · ' + APP_VERSION;
+        self._applyChannels(FALLBACK_CHANNELS.slice(), autoTune);
+      });
+
+    this.fetchEpg();
+  },
+
+  fetchEpg: function() {
+    var self = this;
+    var epgUrl = DEFAULT_EPG_URL;
+    var custom = Store.getCustomUrl();
+    if (custom && custom.indexOf('/baltimore.m3u') !== -1) {
+      epgUrl = custom.replace('/baltimore.m3u', '/epg.json');
+    }
+    fetchText(epgUrl, 4500)
+      .then(function(txt) {
+        var data = JSON.parse(txt);
+        if (data && data.channels) {
+          self.epg = data.channels;
+          self._renderGuide();
+          self._updateOsdContent();
+        }
+      })
+      .catch(function() {});
+  },
+
+  _applyChannels: function(list, autoTune) {
+    this.allChannels = list;
+    this._rebuildTabs();
+    this._renderGuide();
+    this._hideLoader();
+
+    if (autoTune && list.length) {
+      var lastId = Store.getLastId();
+      var pickIdx = 0;
+      if (lastId) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === lastId) { pickIdx = i; break; }
+        }
+      }
+      this.focusIdx = pickIdx;
+      this.tune(list[pickIdx], false);
+    }
+  },
+
+  _rebuildTabs: function() {
+    var groups = [];
+    var seen = {};
+    for (var i = 0; i < this.allChannels.length; i++) {
+      var g = this.allChannels[i].group || 'Baltimore';
+      if (!seen[g]) { seen[g] = true; groups.push(g); }
+    }
+    var hasFavs = false;
+    for (var j = 0; j < this.allChannels.length; j++) {
+      if (Store.isFav(this.allChannels[j].id)) { hasFavs = true; break; }
+    }
+    // Real channels ALWAYS come first — never start on an empty Favorites tab!
+    var tabs = groups.slice();
+    if (hasFavs) tabs.push('Favorites');
+    this.tabs = tabs.length ? tabs : ['Baltimore'];
+    if (this.tabIdx >= this.tabs.length) this.tabIdx = 0;
+  },
+
+  _visibleChannels: function() {
+    var tab = this.tabs[this.tabIdx] || 'Baltimore';
+    var out = [];
+    for (var i = 0; i < this.allChannels.length; i++) {
+      var ch = this.allChannels[i];
+      if (tab === 'Favorites') {
+        if (Store.isFav(ch.id)) out.push(ch);
+      } else if ((ch.group || 'Baltimore') === tab) {
+        out.push(ch);
+      }
+    }
+    return out.length ? out : this.allChannels;
+  },
+
+  _epgFor: function(ch) {
+    if (!ch) return null;
+    if (ch.tvgId && this.epg[ch.tvgId]) return this.epg[ch.tvgId];
+    if (ch.id && this.epg[ch.id]) return this.epg[ch.id];
+    return null;
+  },
+
+  tune: function(ch, hideGuideAfter) {
+    if (!ch || !ch.url) return;
+    this.active = ch;
+    Store.setLastId(ch.id);
+    this._showLoader('Tuning ' + ch.name + '…');
+    this._setStatus('Tuning', 'off');
+    Player.load(ch.url);
+    this._updateOsdContent();
+    this._renderGuide();
+    if (hideGuideAfter) {
+      this._setGuideOpen(false);
+      this._showOsd(5500);
+    } else {
+      this._showOsd(4500);
+    }
+  },
+
+  zap: function(delta) {
+    var list = this._visibleChannels();
+    if (!list.length) return;
+    var idx = -1;
+    if (this.active) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === this.active.id) { idx = i; break; }
+      }
+    }
+    var nextIdx = (idx + delta + list.length) % list.length;
+    this.focusIdx = nextIdx;
+    this.tune(list[nextIdx], !this.guideOpen);
+  },
+
+  jumpByNumber: function(numStr) {
+    var list = this.allChannels;
+    if (!list.length) return;
+    // First match exact broadcast channel number (2, 11, 13, 67)
+    for (var i = 0; i < list.length; i++) {
+      var chno = String(list[i].chno || '').split('.')[0];
+      if (chno === String(numStr)) {
+        this.focusIdx = i;
+        this.tune(list[i], true);
+        return;
+      }
+    }
+    // Fallback to 1-based position in channel list
+    var n = parseInt(numStr, 10);
+    if (n >= 1 && n <= list.length) {
+      this.focusIdx = n - 1;
+      this.tune(list[n - 1], true);
+    } else {
+      this.toast('Channel ' + numStr + ' not in list');
+    }
+  },
+
+  _setGuideOpen: function(open) {
+    this.guideOpen = open;
+    $('guide').classList.toggle('closed', !open);
+    $('top-bar').classList.toggle('show', open || $('osd').classList.contains('show'));
+    if (open && this.active) {
+      var list = this._visibleChannels();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === this.active.id) { this.focusIdx = i; break; }
+      }
+      this._renderGuide();
+    }
+  },
+
+  _showOsd: function(durationMs) {
+    this._updateOsdContent();
+    $('osd').classList.add('show');
+    $('top-bar').classList.add('show');
+    clearTimeout(this.osdTimer);
+    var self = this;
+    this.osdTimer = setTimeout(function() {
+      $('osd').classList.remove('show');
+      if (!self.guideOpen) $('top-bar').classList.remove('show');
+    }, durationMs || 5000);
+  },
+
+  _toggleOsd: function() {
+    if ($('osd').classList.contains('show')) {
+      clearTimeout(this.osdTimer);
+      $('osd').classList.remove('show');
+      if (!this.guideOpen) $('top-bar').classList.remove('show');
+    } else {
+      this._showOsd(6000);
+    }
+  },
+
+  _updateOsdContent: function() {
+    var ch = this.active;
+    if (!ch) return;
+    var nm = netMeta(ch);
+    var badge = $('osd-badge');
+    badge.className = 'ch-badge ' + nm.cls;
+    $('osd-num').textContent = nm.num;
+    $('osd-net').textContent = nm.tag;
+    $('osd-name').textContent = ch.name;
+
+    var info = this._epgFor(ch);
+    var nowP = info && info.now ? info.now : null;
+    var nxtP = info && info.next ? info.next : null;
+
+    if (nowP && nowP.title) {
+      $('osd-show').textContent = nowP.title;
+      $('osd-desc').textContent = nowP.desc || '';
+      var nowSec = Math.floor(Date.now() / 1000);
+      var dur = Math.max(1, (nowP.stop || 0) - (nowP.start || 0));
+      var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / dur) * 100)));
+      $('osd-prog-wrap').style.display = 'block';
+      $('osd-prog-fill').style.width = pct + '%';
+      $('osd-time').textContent = fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop);
+    } else {
+      $('osd-show').textContent = 'Live Broadcast';
+      $('osd-desc').textContent = ch.group || 'Baltimore';
+      $('osd-prog-wrap').style.display = 'none';
+      $('osd-time').textContent = '';
+    }
+
+    if (nxtP && nxtP.title) {
+      $('osd-next').textContent = 'Up Next (' + fmtTime(nxtP.start) + '): ' + nxtP.title;
+    } else {
+      $('osd-next').textContent = '';
+    }
+  },
+
+  _renderGuide: function() {
+    var self = this;
+    var tabsEl = $('tabs');
+    if (this.tabs.length > 1) {
+      tabsEl.classList.add('visible');
+      var tabHtml = '';
+      for (var t = 0; t < this.tabs.length; t++) {
+        tabHtml += '<div class="tab-pill' + (t === this.tabIdx ? ' active' : '') + '" data-t="' + t + '">' +
+          escHtml(this.tabs[t]) + '</div>';
+      }
+      tabsEl.innerHTML = tabHtml;
+    } else {
+      tabsEl.classList.remove('visible');
+      tabsEl.innerHTML = '';
+    }
+
+    var list = this._visibleChannels();
+    if (this.focusIdx >= list.length) this.focusIdx = Math.max(0, list.length - 1);
+
+    $('guide-meta').textContent = list.length + (list.length === 1 ? ' channel' : ' channels');
+    $('source-tag').textContent = this.sourceLabel;
+
+    var nowSec = Math.floor(Date.now() / 1000);
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var ch = list[i];
+      var nm = netMeta(ch);
+      var isPlaying = this.active && this.active.id === ch.id;
+      var isFocused = i === this.focusIdx;
+      var isFav = Store.isFav(ch.id);
+      var info = this._epgFor(ch);
+      var nowP = info && info.now ? info.now : null;
+
+      var showLine = nowP && nowP.title ? escHtml(nowP.title) : 'Live HD Stream';
+      var progHtml = '';
+      if (nowP && nowP.start && nowP.stop && nowP.stop > nowP.start) {
+        var pct = Math.max(0, Math.min(100, Math.round(((nowSec - nowP.start) / (nowP.stop - nowP.start)) * 100)));
+        progHtml = '<div class="ch-time-row">' +
+          '<div class="ch-prog-track"><div class="ch-prog-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="ch-time-txt">' + fmtTime(nowP.start) + ' – ' + fmtTime(nowP.stop) + '</div>' +
+          '</div>';
+      }
+
+      html += '<div class="ch-card' + (isFocused ? ' focused' : '') + (isPlaying ? ' playing' : '') + '" data-i="' + i + '">' +
+        '<div class="ch-badge ' + nm.cls + '">' +
+          '<div class="ch-badge-num">' + escHtml(nm.num) + '</div>' +
+          '<div class="ch-badge-net">' + escHtml(nm.tag) + '</div>' +
+        '</div>' +
+        '<div class="ch-body">' +
+          '<div class="ch-top">' +
+            '<div class="ch-name">' + escHtml(ch.name) + '</div>' +
+            (isPlaying ? '<span class="ch-live-tag">LIVE</span>' : '') +
+            (isFav ? '<span class="ch-fav-star">★</span>' : '') +
+          '</div>' +
+          '<div class="ch-show">' + showLine + '</div>' +
+          progHtml +
+        '</div>' +
+      '</div>';
+    }
+
+    var container = $('ch-list');
+    container.innerHTML = html;
+
+    var cards = container.querySelectorAll('.ch-card');
+    for (var k = 0; k < cards.length; k++) {
+      (function(card) {
+        card.addEventListener('click', function() {
+          var idx = parseInt(card.getAttribute('data-i'), 10);
+          var curList = self._visibleChannels();
+          if (curList[idx]) {
+            self.focusIdx = idx;
+            self.tune(curList[idx], true);
+          }
+        });
+      })(cards[k]);
+    }
+
+    var focusedEl = container.querySelector('.ch-card.focused');
+    if (focusedEl && focusedEl.scrollIntoView) {
+      focusedEl.scrollIntoView({ block: 'nearest' });
+    }
+  },
+
+  _openSetup: function() {
+    this.setupOpen = true;
+    $('setup-inp').value = Store.getCustomUrl() || DEFAULT_M3U_URL;
+    $('setup').classList.add('show');
+    $('setup-inp').focus();
+  },
+  _closeSetup: function() {
+    this.setupOpen = false;
+    $('setup').classList.remove('show');
+  },
+
+  _setStatus: function(text, state) {
+    $('live-txt').textContent = text;
+    var dot = $('live-dot');
+    dot.className = 'live-dot' + (state === 'on' ? ' on' : state === 'err' ? ' err' : '');
+  },
+
+  _showLoader: function(msg) {
+    $('loader-txt').textContent = msg || 'Loading…';
+    $('loader').classList.add('show');
+  },
+  _hideLoader: function() {
+    $('loader').classList.remove('show');
+  },
+
+  toast: function(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(function() { t.classList.remove('show'); }, 3000);
+  },
+
+  _onKey: function(e) {
+    var c = e.keyCode;
+
+    if (this.setupOpen) {
+      if (c === 10009 || c === 27) { e.preventDefault(); this._closeSetup(); }
       return;
     }
-    const map={
-      [K.UP]:'up',[K.DN]:'dn',[K.LT]:'lt',[K.RT]:'rt',
-      [K.OK]:'ok',[K.BACK]:'back',[K.EXIT]:'back',
-      [K.PLAY]:'play',[K.PAUSE]:'pause',[K.PP]:'pp',[K.STOP]:'stop',
-      [K.FF]:'ff',[K.RW]:'rw',
-      [K.CHU]:'chu',[K.CHD]:'chd',
-      [K.VU]:'vu',[K.VD]:'vd',[K.MUTE]:'mute',
-      [K.RED]:'red',[K.GRN]:'grn',[K.YLW]:'ylw',[K.BLU]:'blu',
-      [K.INFO]:'info',[K.MENU]:'menu',
-    };
-    const fn=map[c];
-    if(fn&&this._h[fn]){e.preventDefault();this._h[fn](e);}
-  },
+
+    // Number keys 0-9 -> direct channel jump
+    if (c >= 48 && c <= 57) {
+      e.preventDefault();
+      var self = this;
+      this.numBuf += String(c - 48);
+      $('num-hud').textContent = this.numBuf;
+      $('num-hud').classList.add('show');
+      clearTimeout(this.numTimer);
+      this.numTimer = setTimeout(function() {
+        var num = self.numBuf;
+        self.numBuf = '';
+        $('num-hud').classList.remove('show');
+        self.jumpByNumber(num);
+      }, 1100);
+      return;
+    }
+
+    var list = this._visibleChannels();
+
+    // UP
+    if (c === 38) {
+      e.preventDefault();
+      if (!this.guideOpen) {
+        this._setGuideOpen(true);
+      } else if (list.length) {
+        this.focusIdx = (this.focusIdx - 1 + list.length) % list.length;
+        this._renderGuide();
+      }
+      return;
+    }
+
+    // DOWN
+    if (c === 40) {
+      e.preventDefault();
+      if (!this.guideOpen) {
+        this._setGuideOpen(true);
+      } else if (list.length) {
+        this.focusIdx = (this.focusIdx + 1) % list.length;
+        this._renderGuide();
+      }
+      return;
+    }
+
+    // LEFT
+    if (c === 37) {
+      e.preventDefault();
+      if (!this.guideOpen) {
+        this._setGuideOpen(true);
+      } else if (this.tabs.length > 1) {
+        this.tabIdx = (this.tabIdx - 1 + this.tabs.length) % this.tabs.length;
+        this.focusIdx = 0;
+        this._renderGuide();
+      }
+      return;
+    }
+
+    // RIGHT
+    if (c === 39) {
+      e.preventDefault();
+      if (this.guideOpen) {
+        if (this.tabs.length > 1 && this.tabIdx < this.tabs.length - 1) {
+          this.tabIdx++;
+          this.focusIdx = 0;
+          this._renderGuide();
+        } else {
+          this._setGuideOpen(false);
+        }
+      } else {
+        this._showOsd(5000);
+      }
+      return;
+    }
+
+    // OK / ENTER
+    if (c === 13) {
+      e.preventDefault();
+      if ($('tv').muted) {
+        $('tv').muted = false;
+        this.toast('Audio unmuted');
+        return;
+      }
+      if (!this.guideOpen) {
+        this._setGuideOpen(true);
+      } else if (list[this.focusIdx]) {
+        var picked = list[this.focusIdx];
+        if (this.active && this.active.id === picked.id) {
+          this._setGuideOpen(false);
+        } else {
+          this.tune(picked, true);
+        }
+      }
+      return;
+    }
+
+    // BACK (10009) or ESC (27)
+    if (c === 10009 || c === 27) {
+      e.preventDefault();
+      if (this.guideOpen) {
+        this._setGuideOpen(false);
+      } else {
+        this._setGuideOpen(true);
+      }
+      return;
+    }
+
+    // EXIT (10182)
+    if (c === 10182) {
+      try {
+        if (typeof tizen !== 'undefined' && tizen.application) {
+          tizen.application.getCurrentApplication().exit();
+        }
+      } catch (err) {}
+      return;
+    }
+
+    // Channel Up (427) / Channel Down (428)
+    if (c === 427) { e.preventDefault(); this.zap(1); return; }
+    if (c === 428) { e.preventDefault(); this.zap(-1); return; }
+
+    // Play / Pause / PlayPause
+    if (c === 415 || c === 19 || c === 10252) {
+      e.preventDefault();
+      Player.togglePause();
+      return;
+    }
+
+    // INFO (457) or 'i' (73)
+    if (c === 457 || c === 73) {
+      e.preventDefault();
+      this._toggleOsd();
+      return;
+    }
+
+    // MENU (10135)
+    if (c === 10135) {
+      e.preventDefault();
+      this._setGuideOpen(!this.guideOpen);
+      return;
+    }
+
+    // RED (403) — Refresh channels + EPG
+    if (c === 403) {
+      e.preventDefault();
+      this.toast('Refreshing channels & guide…');
+      this.refreshAll(false);
+      return;
+    }
+
+    // BLUE (406) — Toggle Favorite
+    if (c === 406) {
+      e.preventDefault();
+      var target = this.guideOpen && list[this.focusIdx] ? list[this.focusIdx] : this.active;
+      if (target) {
+        var added = Store.toggleFav(target.id);
+        this._rebuildTabs();
+        this._renderGuide();
+        this.toast(added ? ('★ Favorited ' + target.name) : ('Removed ' + target.name + ' from Favorites'));
+      }
+      return;
+    }
+
+    // YELLOW (405) — Playlist URL editor
+    if (c === 405) {
+      e.preventDefault();
+      this._openSetup();
+      return;
+    }
+  }
 };
 
-// ═══════════════════════════════════════════════════════════════
-// App State
-// ═══════════════════════════════════════════════════════════════
-const App = {
-  chs:[],grps:{},gnames:[],
-  gIdx:0,cIdx:0,
-  active:null,
-  section:'channels', // 'groups' | 'channels'
-  vol: S.getVol(),
-  _toastT:null,_volT:null,_osdT:null,
-
-  // ── Boot ─────────────────────────────────────────────────────
-  async start(){
-    Player.init($('tv'),{
-      onReady:()=>this._hideLoader(),
-      onEnd:  ()=>this.next(),
-      onErr:  ()=>{this._hideLoader();this.toast('⚠ Stream unavailable');this._setLive(false);},
-    });
-    Remote.init({
-      up:  ()=>this._navUp(),
-      dn:  ()=>this._navDn(),
-      lt:  ()=>this._setSection('groups'),
-      rt:  ()=>this._setSection('channels'),
-      ok:  ()=>this._select(),
-      back:()=>this._toggleSidebar(),
-      chu: ()=>this.prev(),
-      chd: ()=>this.next(),
-      vu:  ()=>this._vol(+0.1),
-      vd:  ()=>this._vol(-0.1),
-      mute:()=>this._toggleMute(),
-      play:()=>Player.play(),
-      pause:()=>Player.pause(),
-      pp:  ()=>Player.playing()?Player.pause():Player.play(),
-      stop:()=>Player.stop(),
-      red: ()=>this._promptUrl(),
-      blu: ()=>this._toggleFav(),
-      info:()=>this._toggleOSD(),
-      num: (n)=>this._jumpNum(n),
-    });
-    const url=S.getUrl()||DEFAULT_URL;
-    if(url){await this.loadPlaylist(url);}
-    else{this._showSetup();}
-  },
-
-  // ── Load playlist ─────────────────────────────────────────────
-  async loadPlaylist(url){
-    this._showLoader('Fetching playlist…');
-    try{
-      const chs=await Parser.fetch(url);
-      const favs=S.getFavs();
-      chs.forEach(c=>{c.fav=favs.includes(c.id);});
-      this.chs=chs;
-      this.grps=Parser.groups(chs);
-      this.gnames=['⭐ Favorites',...Object.keys(this.grps)];
-      S.setUrl(url);
-      this._hideLoader();
-      $('ch-count').textContent=chs.length+' channels';
-      this._render();
-      const last=S.getLast();
-      if(last&&last.url)this.play(last);
-      else if(chs.length)this.play(chs[0]);
-    }catch(e){
-      this._hideLoader();
-      this.toast('❌ Failed: '+e.message);
-    }
-  },
-
-  // ── Play ──────────────────────────────────────────────────────
-  play(ch){
-    if(!ch||!ch.url)return;
-    this.active=ch;
-    S.setLast(ch);
-    this._showLoader('Loading: '+ch.name);
-    Player.load(ch.url);
-    Player.vol(this.vol);
-    $('now-name').textContent=ch.name;
-    $('now-group').textContent=ch.group;
-    $('osd-name').textContent=ch.name;
-    $('osd-group').textContent=ch.group;
-    this._setLive(false);
-    this._renderChs();
-  },
-
-  next(){
-    const list=this._curChs(),idx=list.findIndex(c=>c.id===this.active?.id);
-    if(list.length)this.play(list[(idx+1)%list.length]);
-  },
-  prev(){
-    const list=this._curChs(),idx=list.findIndex(c=>c.id===this.active?.id);
-    if(list.length)this.play(list[(idx-1+list.length)%list.length]);
-  },
-
-  _curChs(){
-    const g=this.gnames[this.gIdx];
-    if(g==='⭐ Favorites')return this.chs.filter(c=>c.fav);
-    return this.grps[g]||[];
-  },
-
-  // ── Navigation ───────────────────────────────────────────────
-  _navUp(){
-    if(this.section==='groups'){
-      this.gIdx=Math.max(0,this.gIdx-1);this._renderGrps();
-    }else{
-      this.cIdx=Math.max(0,this.cIdx-1);this._renderChs();
-    }
-  },
-  _navDn(){
-    if(this.section==='groups'){
-      this.gIdx=Math.min(this.gnames.length-1,this.gIdx+1);this._renderGrps();
-    }else{
-      const l=this._curChs();
-      this.cIdx=Math.min(l.length-1,this.cIdx+1);this._renderChs();
-    }
-  },
-  _setSection(s){
-    this.section=s;
-    if(s==='channels')this.cIdx=0;
-    this._render();
-  },
-  _select(){
-    if(this.section==='groups'){this.cIdx=0;this._setSection('channels');}
-    else{const l=this._curChs();if(l[this.cIdx])this.play(l[this.cIdx]);}
-  },
-  _jumpNum(n){
-    const l=this._curChs();
-    if(n>0&&n<=l.length)this.play(l[n-1]);
-  },
-
-  // ── Sidebar toggle ────────────────────────────────────────────
-  _toggleSidebar(){
-    $('sidebar').classList.toggle('hidden');
-  },
-
-  // ── Favourite ─────────────────────────────────────────────────
-  _toggleFav(){
-    if(!this.active)return;
-    const ch=this.active;
-    if(S.isFav(ch.id)){S.delFav(ch.id);ch.fav=false;this.toast('Removed from Favorites');}
-    else{S.addFav(ch.id);ch.fav=true;this.toast('⭐ Added to Favorites');}
-    this._renderChs();
-  },
-
-  // ── Volume ────────────────────────────────────────────────────
-  _vol(d){
-    this.vol=Math.max(0,Math.min(1,this.vol+d));
-    Player.vol(this.vol);S.setVol(this.vol);
-    $('vol-bar').style.width=(this.vol*100)+'%';
-    $('vol-pct').textContent=Math.round(this.vol*100)+'%';
-    const h=$('vol-hud');
-    h.classList.add('visible');
-    clearTimeout(this._volT);
-    this._volT=setTimeout(()=>h.classList.remove('visible'),1600);
-  },
-  _mutedVol:null,
-  _toggleMute(){
-    if(this._mutedVol!=null){
-      this.vol=this._mutedVol;this._mutedVol=null;
-    }else{
-      this._mutedVol=this.vol;this.vol=0;
-    }
-    Player.vol(this.vol);S.setVol(this.vol);
-    this._vol(0);// show HUD
-  },
-
-  // ── OSD ───────────────────────────────────────────────────────
-  _toggleOSD(){
-    const o=$('osd');o.classList.toggle('visible');
-    clearTimeout(this._osdT);
-    if(o.classList.contains('visible'))
-      this._osdT=setTimeout(()=>o.classList.remove('visible'),6000);
-  },
-
-  // ── Live indicator ────────────────────────────────────────────
-  _setLive(v){
-    $('live-dot').classList.toggle('live',v);
-    $('live-txt').textContent=v?'LIVE':'Loading';
-  },
-
-  // ── Toast ─────────────────────────────────────────────────────
-  toast(msg){
-    const t=$('toast');t.textContent=msg;t.classList.add('show');
-    clearTimeout(this._toastT);
-    this._toastT=setTimeout(()=>t.classList.remove('show'),2800);
-  },
-
-  // ── Loader ───────────────────────────────────────────────────
-  _showLoader(msg='Loading…'){
-    $('loader').style.display='flex';
-    $('loader-txt').textContent=msg;
-    this._setLive(false);
-  },
-  _hideLoader(){
-    $('loader').style.display='none';
-    this._setLive(true);
-  },
-
-  // ── Setup ─────────────────────────────────────────────────────
-  _showSetup(){$('setup').classList.add('show');},
-  _hideSetup(){$('setup').classList.remove('show');},
-
-  // ── URL prompt ───────────────────────────────────────────────
-  _promptUrl(){
-    // On Tizen we can't use browser dialogs in all contexts,
-    // so we show the setup overlay instead
-    $('setup-inp').value=S.getUrl()||'';
-    this._showSetup();
-  },
-
-  // ── Render ───────────────────────────────────────────────────
-  _render(){this._renderGrps();this._renderChs();},
-
-  _renderGrps(){
-    const el=$('groups');
-    if(!this.gnames.length){el.innerHTML='';return;}
-    el.innerHTML=this.gnames.map((g,i)=>{
-      const cnt=g==='⭐ Favorites'
-        ?this.chs.filter(c=>c.fav).length
-        :(this.grps[g]||[]).length;
-      return`<div class="g-item${i===this.gIdx?' focused':''}${
-        this.active&&this._activeInGroup(g)?' playing':''}"
-        data-i="${i}">${g}<span class="g-badge">${cnt}</span></div>`;
-    }).join('');
-    el.querySelectorAll('.g-item').forEach(el=>{
-      el.addEventListener('click',()=>{
-        this.gIdx=+el.dataset.i;this.cIdx=0;this._setSection('channels');
-      });
-    });
-    const f=el.querySelector('.focused');
-    if(f)f.scrollIntoView({block:'nearest'});
-  },
-
-  _activeInGroup(g){
-    if(!this.active)return false;
-    if(g==='⭐ Favorites')return this.active.fav;
-    return this.active.group===g;
-  },
-
-  _renderChs(){
-    const el=$('ch-list');
-    const gName=this.gnames[this.gIdx]||'';
-    const list=this._curChs();
-    $('ch-header').textContent=gName+' ('+list.length+')';
-    if(!list.length){el.innerHTML='<div style="padding:16px 14px;font-size:13px;color:var(--t3)">No channels</div>';return;}
-    el.innerHTML=list.map((c,i)=>`
-      <div class="c-item${i===this.cIdx&&this.section==='channels'?' focused':''}${
-        this.active&&c.id===this.active.id?' active':''}" data-i="${i}">
-        ${c.logo
-          ?`<img class="c-logo" src="${c.logo}" onerror="this.outerHTML='<div class=\\'c-logo-ph\\'>TV</div>'" alt=""/>`
-          :`<div class="c-logo-ph">${(c.name||'?').slice(0,2).toUpperCase()}</div>`}
-        <div class="c-info">
-          <div class="c-name">${c.name||'Unnamed'}</div>
-          <div class="c-grp">${c.group}</div>
-        </div>
-        ${c.fav?'<span class="c-fav">⭐</span>':''}
-        <span class="c-num">${i+1}</span>
-      </div>`).join('');
-    el.querySelectorAll('.c-item').forEach(el=>{
-      el.addEventListener('click',()=>{const c=list[+el.dataset.i];if(c)this.play(c);});
-    });
-    const f=el.querySelector('.focused');
-    if(f)f.scrollIntoView({block:'nearest'});
-  },
-};
-
-// ── Helpers ───────────────────────────────────────────────────────────
-function $(id){return document.getElementById(id);}
-
-// ── Clock ─────────────────────────────────────────────────────────────
-function clock(){
-  const n=new Date();
-  $('clock').textContent=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-}
-setInterval(clock,1000);clock();
-
-// ── Setup form ────────────────────────────────────────────────────────
-$('setup-btn').addEventListener('click',()=>{
-  const url=$('setup-inp').value.trim();
-  if(!url)return;
-  App._hideSetup();
-  App.loadPlaylist(url);
+document.addEventListener('DOMContentLoaded', function() {
+  App.start();
 });
-$('setup-inp').addEventListener('keydown',e=>{
-  if(e.key==='Enter')$('setup-btn').click();
-});
-
-// ── Boot ──────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded',()=>App.start());
 </script>
 </body>
 </html>
